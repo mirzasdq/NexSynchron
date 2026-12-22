@@ -1,0 +1,56 @@
+@{
+    var pageTitle = ViewData["Title"] as string;
+    var fullTitle = string.IsNullOrWhiteSpace(pageTitle) ? "NexScholar" : $"{pageTitle} · NexScholar";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="NexScholar Research Event and Workshop Management System — Discover expert-led academic workshops, build new skills, and read verified participant reviews." />
+    <title>@fullTitle</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/css/nexscholar-soft-ui.css" asp-append-version="true" />
+</head>
+<body class="nxs-soft-body">
+    <a class="nxs-skip-link" href="#main-content">Skip to main content</a>
+
+    @await Component.InvokeAsync("HeaderNav")
+
+    <main id="main-content" class="nxs-main" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <footer class="nxs-footer">
+        <div class="nxs-wrap nxs-footer-inner">
+            <div>
+                <a href="/" class="nxs-logo" aria-label="NexScholar home">
+                    <span class="nxs-logo-mark" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+                            <path d="M22 10v6" />
+                            <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+                        </svg>
+                    </span>
+                    <span class="nxs-logo-wordmark">Nex<span class="nxs-logo-accent">Scholar</span></span>
+                </a>
+                <p class="nxs-footer-tagline">Connecting minds, advancing innovations</p>
+            </div>
+
+            <nav class="nxs-footer-nav" aria-label="Footer navigation">
+                <a href="/" class="nxs-footer-link">Home</a>
+                <a href="/Explore" class="nxs-footer-link">Explore</a>
+                <a href="/MyBookings" class="nxs-footer-link">My Booking</a>
+                <a href="/Notifications" class="nxs-footer-link">Notifications</a>
+                <a href="/Profile" class="nxs-footer-link">Profile</a>
+            </nav>
+        </div>
+    </footer>
+
+    <script src="~/js/home-slideshow.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

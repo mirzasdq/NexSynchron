@@ -1,0 +1,77 @@
+@model HomeIndexViewModel
+
+<section class="nxs-wrap nxs-section nxs-section-reviews" id="participant-reviews" aria-labelledby="participant-reviews-heading">
+    <div class="nxs-section-head">
+        <div>
+            <span class="nxs-eyebrow">Community voices</span>
+            <h2 id="participant-reviews-heading" class="nxs-section-title">Participant Reviews</h2>
+            <p class="nxs-section-subtitle">Authentic feedback written by verified attendees after completing past NexScholar workshops.</p>
+        </div>
+
+        @if (Model.TotalVerifiedReviews > 0)
+        {
+            <div class="nxs-rating-summary-pill" aria-label="Average rating @Model.OverallAverageRating.ToString("0.0") out of 5 based on @Model.TotalVerifiedReviews verified reviews">
+                <span class="nxs-rating-summary-score">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="nxs-star-icon" aria-hidden="true">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                    @Model.OverallAverageRating.ToString("0.0") / 5.0
+                </span>
+                <span>&middot; @Model.TotalVerifiedReviews verified @(Model.TotalVerifiedReviews == 1 ? "review" : "reviews")</span>
+            </div>
+        }
+    </div>
+
+    @if (Model.ParticipantReviews.Count == 0)
+    {
+        <div class="nxs-empty-card">
+            <h3 class="nxs-event-title">Participant reviews coming soon</h3>
+            <p class="nxs-section-subtitle">Reviews submitted by verified workshop attendees will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="nxs-reviews-grid">
+            @foreach (var review in Model.ParticipantReviews)
+            {
+                <article class="nxs-review-card">
+                    <div class="nxs-review-top">
+                        <div class="nxs-stars-row" aria-label="@review.Rating out of 5 stars">
+                            @for (int star = 1; star <= 5; star++)
+                            {
+                                var filled = star <= review.Rating;
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="nxs-star-icon @(filled ? "" : "is-empty")" aria-hidden="true">
+                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                </svg>
+                            }
+                        </div>
+
+                        <span class="nxs-verified-chip">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 6 9 17l-5-5" />
+                            </svg>
+                            Verified
+                        </span>
+                    </div>
+
+                    <blockquote class="nxs-review-quote">“@review.Comment”</blockquote>
+
+                    <div class="nxs-review-workshop-tag" title="@review.WorkshopTitle">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+                        </svg>
+                        <span class="nxs-review-workshop-title">@review.WorkshopTitle</span>
+                    </div>
+
+                    <div class="nxs-review-author">
+                        <span class="nxs-review-avatar" aria-hidden="true">@review.ReviewerInitials</span>
+                        <div class="nxs-review-author-meta">
+                            <div class="nxs-review-name">@review.ReviewerDisplayName</div>
+                            <div class="nxs-review-date">@review.ReviewerTrack &middot; @review.SubmittedDateLabel</div>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

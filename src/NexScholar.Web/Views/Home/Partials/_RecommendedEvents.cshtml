@@ -1,0 +1,124 @@
+@model IReadOnlyList<RecommendedEventCardViewModel>
+
+<section class="nxs-wrap nxs-section" id="recommended-events" aria-labelledby="recommended-events-heading">
+    <div class="nxs-section-head">
+        <div>
+            <span class="nxs-eyebrow">Curated for you</span>
+            <h2 id="recommended-events-heading" class="nxs-section-title">Recommended Events</h2>
+            <p class="nxs-section-subtitle">Discover upcoming workshops matched to active research tracks, open seats, and near-term deadlines.</p>
+        </div>
+
+        <a href="/Explore" class="nxs-btn nxs-btn-soft">
+            Explore all events
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+            </svg>
+        </a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="nxs-empty-card">
+            <h3 class="nxs-event-title">No upcoming recommendations right now</h3>
+            <p class="nxs-section-subtitle">Check back soon or browse the Explore tab for newly published workshops.</p>
+        </div>
+    }
+    else
+    {
+        <div class="nxs-events-grid">
+            @foreach (var ev in Model)
+            {
+                <article class="nxs-event-card">
+                    <div class="nxs-event-cover-wrap">
+                        <img src="@ev.ImageUrl"
+                             asp-append-version="true"
+                             alt="@ev.ImageAlt"
+                             class="nxs-event-cover-img"
+                             loading="lazy"
+                             decoding="async" />
+
+                        <div class="nxs-event-cover-badge">
+                            <span class="nxs-status-pill tone-@ev.AvailabilityTone">
+                                <span class="nxs-status-dot" aria-hidden="true"></span>
+                                @ev.AvailabilityLabel
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="nxs-event-body">
+                        <div class="nxs-event-kicker">
+                            <span class="nxs-event-category">@ev.Category</span>
+                            <span class="nxs-event-price">@ev.PriceLabel</span>
+                        </div>
+
+                        <h3 class="nxs-event-title">@ev.Title</h3>
+                        <p class="nxs-event-trainer">with @ev.TrainerName</p>
+
+                        <div class="nxs-event-footer-stack">
+                            <div class="nxs-event-meta">
+                                <span class="nxs-event-meta-row">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M8 2v4" />
+                                        <path d="M16 2v4" />
+                                        <rect width="18" height="18" x="3" y="4" rx="2" />
+                                        <path d="M3 10h18" />
+                                    </svg>
+                                    @ev.EventDateLabel
+                                </span>
+
+                                <span class="nxs-event-meta-row">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polyline points="12 6 12 12 16 14" />
+                                    </svg>
+                                    @ev.TimeLabel
+                                </span>
+
+                                <span class="nxs-event-meta-row nxs-event-meta-venue">
+                                    @if (ev.IsOnline)
+                                    {
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+                                            <rect x="2" y="6" width="14" height="12" rx="2" />
+                                        </svg>
+                                    }
+                                    else
+                                    {
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+                                            <circle cx="12" cy="10" r="3" />
+                                        </svg>
+                                    }
+                                    <span class="nxs-event-meta-text">@ev.VenueLabel</span>
+                                </span>
+                            </div>
+
+                            <div class="nxs-capacity-head">
+                                <span class="nxs-capacity-label">Capacity</span>
+                                <span class="nxs-capacity-count">@ev.OccupiedSeats/@ev.Capacity booked</span>
+                            </div>
+                            <progress class="nxs-capacity-meter @(ev.IsFull ? "is-full" : "")"
+                                      value="@Math.Min(ev.OccupiedSeats, ev.Capacity)"
+                                      max="@Math.Max(1, ev.Capacity)"
+                                      aria-label="@ev.OccupiedSeats of @ev.Capacity seats booked">
+                                @ev.OccupancyPercent%
+                            </progress>
+
+                            <div class="nxs-event-card-bottom">
+                                <span class="nxs-event-deadline">Register by @ev.DeadlineLabel</span>
+                                <a href="/Explore?eventId=@ev.EventId" class="nxs-btn-link">
+                                    View details
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M5 12h14" />
+                                        <path d="m12 5 7 7-7 7" />
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

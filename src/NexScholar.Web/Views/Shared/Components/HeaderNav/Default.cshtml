@@ -1,0 +1,137 @@
+@model HeaderNavViewModel
+@{
+    bool IsActive(string tab) => string.Equals(Model.ActiveTab, tab, StringComparison.OrdinalIgnoreCase);
+}
+<header class="nxs-header">
+    <div class="nxs-wrap">
+        <div class="nxs-header-bar">
+            <a asp-controller="Home" asp-action="Index" class="nxs-logo" aria-label="NexScholar home">
+                <span class="nxs-logo-mark" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+                        <path d="M22 10v6" />
+                        <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+                    </svg>
+                </span>
+                <span class="nxs-logo-wordmark">Nex<span class="nxs-logo-accent">Scholar</span></span>
+            </a>
+
+            <nav class="nxs-nav-desktop" aria-label="Main navigation">
+                <a href="/" class="nxs-nav-tab @(IsActive("home") ? "is-active" : "")" aria-current="@(IsActive("home") ? "page" : null)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+                        <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    </svg>
+                    Home
+                </a>
+
+                <a href="/Explore" class="nxs-nav-tab @(IsActive("explore") ? "is-active" : "")" aria-current="@(IsActive("explore") ? "page" : null)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                    </svg>
+                    Explore
+                </a>
+
+                <a href="/MyBookings" class="nxs-nav-tab @(IsActive("mybooking") ? "is-active" : "")" aria-current="@(IsActive("mybooking") ? "page" : null)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                        <path d="M13 5v2" />
+                        <path d="M13 17v2" />
+                        <path d="M13 11v2" />
+                    </svg>
+                    My Booking
+                </a>
+
+                <a href="/Notifications" class="nxs-nav-tab @(IsActive("notifications") ? "is-active" : "")" aria-current="@(IsActive("notifications") ? "page" : null)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+                        <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+                    </svg>
+                    Notifications
+                    @if (Model.UnreadNotificationsCount > 0)
+                    {
+                        <span class="nxs-nav-badge" aria-label="@Model.UnreadNotificationsCount unread">@Model.UnreadNotificationsCount</span>
+                    }
+                </a>
+            </nav>
+
+            <div class="nxs-header-right">
+                <a href="/Profile" class="nxs-profile-tab @(IsActive("profile") ? "is-active" : "")" aria-current="@(IsActive("profile") ? "page" : null)">
+                    <span class="nxs-profile-avatar" aria-hidden="true">
+                        @if (!string.IsNullOrEmpty(Model.Initials))
+                        {
+                            @Model.Initials
+                        }
+                        else
+                        {
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="8" r="5" />
+                                <path d="M20 21a8 8 0 0 0-16 0" />
+                            </svg>
+                        }
+                    </span>
+                    <span class="nxs-profile-label">Profile</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<nav class="nxs-bottom-nav" aria-label="Mobile navigation">
+    <a href="/" class="nxs-bottom-tab @(IsActive("home") ? "is-active" : "")" aria-current="@(IsActive("home") ? "page" : null)">
+        <span class="nxs-bottom-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+                <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
+        </span>
+        <span class="nxs-bottom-label">Home</span>
+    </a>
+
+    <a href="/Explore" class="nxs-bottom-tab @(IsActive("explore") ? "is-active" : "")" aria-current="@(IsActive("explore") ? "page" : null)">
+        <span class="nxs-bottom-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+            </svg>
+        </span>
+        <span class="nxs-bottom-label">Explore</span>
+    </a>
+
+    <a href="/MyBookings" class="nxs-bottom-tab @(IsActive("mybooking") ? "is-active" : "")" aria-label="My Booking" aria-current="@(IsActive("mybooking") ? "page" : null)">
+        <span class="nxs-bottom-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                <path d="M13 5v2" />
+                <path d="M13 17v2" />
+                <path d="M13 11v2" />
+            </svg>
+        </span>
+        <span class="nxs-bottom-label">Booking</span>
+    </a>
+
+    <a href="/Notifications" class="nxs-bottom-tab @(IsActive("notifications") ? "is-active" : "")" aria-label="Notifications" aria-current="@(IsActive("notifications") ? "page" : null)">
+        <span class="nxs-bottom-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+                <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+            </svg>
+            @if (Model.UnreadNotificationsCount > 0)
+            {
+                <span class="nxs-bottom-badge" aria-label="@Model.UnreadNotificationsCount unread">@Model.UnreadNotificationsCount</span>
+            }
+        </span>
+        <span class="nxs-bottom-label">Alerts</span>
+    </a>
+
+    <a href="/Profile" class="nxs-bottom-tab @(IsActive("profile") ? "is-active" : "")" aria-current="@(IsActive("profile") ? "page" : null)">
+        <span class="nxs-bottom-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="5" />
+                <path d="M20 21a8 8 0 0 0-16 0" />
+            </svg>
+        </span>
+        <span class="nxs-bottom-label">Profile</span>
+    </a>
+</nav>

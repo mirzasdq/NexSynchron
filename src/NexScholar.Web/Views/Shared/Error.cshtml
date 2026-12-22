@@ -1,0 +1,18 @@
+@model ErrorViewModel
+
+<section class="nxs-wrap nxs-stub-shell" aria-labelledby="error-heading">
+    <div class="nxs-stub-card">
+        <span class="nxs-eyebrow">Unexpected Error</span>
+        <h1 id="error-heading" class="nxs-stub-title">Something went wrong</h1>
+        <p class="nxs-stub-desc">An unexpected error occurred while processing your request. Please try again or return to the homepage.</p>
+        @if (Model.ShowRequestId)
+        {
+            <div class="nxs-stub-meta-box">
+                <div class="nxs-stub-owner">Request ID: <code>@Model.RequestId</code></div>
+            </div>
+        }
+        <div class="nxs-stub-actions">
+            <a href="/" class="nxs-btn nxs-btn-primary">Back to Home</a>
+        </div>
+    </div>
+</section>
