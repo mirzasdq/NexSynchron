@@ -338,7 +338,7 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
             : AllowedWorkshopImages[0];
     }
 
-    private static string InferCategory(string title, string description)
+    public static string InferCategory(string title, string description)
     {
         var text = $"{title} {description}".ToLowerInvariant();
         if (text.Contains("python") || text.Contains("machine learning") || text.Contains("statistical") || text.Contains("data"))
@@ -350,7 +350,7 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
         return "Research";
     }
 
-    private static bool IsOnlineVenue(string? venue)
+    public static bool IsOnlineVenue(string? venue)
     {
         if (string.IsNullOrWhiteSpace(venue)) return false;
         var lower = venue.Trim().ToLowerInvariant();
@@ -362,17 +362,17 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
                lower.Contains("microsoft teams");
     }
 
-    private static string ShortenVenue(string venue)
+    public static string ShortenVenue(string venue)
     {
         if (string.IsNullOrWhiteSpace(venue)) return "NexScholar Campus";
         var cleaned = venue.Split('(')[0].Trim();
         return TruncateClean(cleaned, 48);
     }
 
-    private static string FormatTime(TimeSpan time)
+    public static string FormatTime(TimeSpan time)
         => DateTime.Today.Add(time).ToString("h:mm tt", CultureInfo.InvariantCulture);
 
-    private static string TruncateClean(string value, int maxLen)
+    public static string TruncateClean(string value, int maxLen)
     {
         if (string.IsNullOrWhiteSpace(value)) return string.Empty;
         var trimmed = value.Trim();

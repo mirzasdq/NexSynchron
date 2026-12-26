@@ -1,0 +1,358 @@
+﻿@using System.Globalization
+@model ExploreIndexViewModel
+@{
+    string BuildTabUrl(ExploreScopeTabViewModel tab)
+    {
+        string? feeParam = tab.Key switch
+        {
+            ExploreScopes.Free => ExploreFilters.Free,
+            ExploreScopes.Paid => ExploreFilters.Paid,
+            _ => null
+        };
+
+        string? scopeParam = tab.Key switch
+        {
+            ExploreScopes.Upcoming => ExploreScopes.Upcoming,
+            ExploreScopes.Past => ExploreScopes.Past,
+            _ => null
+        };
+
+        bool keepAvailability =
+            tab.Key == ExploreScopes.Upcoming &&
+            Model.AvailabilityFilter != ExploreFilters.All &&
+            Model.AvailabilityFilter != ExploreFilters.Past;
+
+        return Url.Action("Index", "Explore", new
+        {
+            scope = scopeParam,
+            q = Model.SearchQuery,
+            fee = feeParam,
+            format = Model.FormatFilter == ExploreFilters.All ? null : Model.FormatFilter,
+            availability = keepAvailability ? Model.AvailabilityFilter : null,
+            category = Model.CategoryFilter == ExploreFilters.All ? null : Model.CategoryFilter,
+            minCapacity = Model.MinCapacity,
+            maxCapacity = Model.MaxCapacity,
+            minFee = tab.Key == ExploreScopes.Free ? null : Model.MinFee,
+            maxFee = tab.Key == ExploreScopes.Free ? null : Model.MaxFee
+        }) ?? "/Explore";
+    }
+}
+
+<section class="nxs-wrap nxs-explore-shell" aria-labelledby="explore-heading" data-explore-root>
+    <!-- Breadcrumb -->
+    <nav class="nxs-explore-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Explore</span>
+    </nav>
+
+    <form asp-controller="Explore" asp-action="Index" method="get" data-explore-form>
+        <input type="hidden"
+               name="scope"
+               value="@(Model.ScopeFilter == ExploreScopes.Upcoming || Model.ScopeFilter == ExploreScopes.Past ? Model.ScopeFilter : "")"
+               data-explore-scope-input />
+
+        <!-- Top Header Row: Big "Explore" Title (left) + Scope Tabs (right) -->
+        <div class="nxs-explore-top-row">
+            <h1 id="explore-heading" class="nxs-explore-title">Explore</h1>
+
+            <nav class="nxs-explore-scope-bar" aria-label="Workshop views">
+                @for (int i = 0; i < Model.ScopeTabs.Count; i++)
+                {
+                    var tab = Model.ScopeTabs[i];
+                    var prevActive = i > 0 && Model.ScopeTabs[i - 1].IsActive;
+                    if (i > 0 && !tab.IsActive && !prevActive)
+                    {
+                        <span class="nxs-explore-tab-sep" aria-hidden="true"></span>
+                    }
+                    <a href="@BuildTabUrl(tab)"
+                       class="nxs-explore-tab @(tab.IsActive ? "is-active" : "")"
+                       aria-current="@(tab.IsActive ? "true" : null)">
+                        <span>@tab.Label</span>
+                        <span class="nxs-explore-tab-count">@tab.Count</span>
+                    </a>
+                }
+            </nav>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.SelectedEventTitle))
+        {
+            <div class="nxs-stub-highlight nxs-explore-selected-banner" role="status">
+                <span>
+                    @if (Model.SelectedEventVisible)
+                    {
+                        @:Highlighted from Home: <strong>@Model.SelectedEventTitle</strong>
+                    }
+                    else
+                    {
+                        @:Selected workshop <strong>@Model.SelectedEventTitle</strong> is currently hidden by your active filters.
+                    }
+                </span>
+                <a asp-controller="Explore" asp-action="Index" class="nxs-btn-link">Clear highlight</a>
+            </div>
+        }
+
+        <!-- Two-Column Workspace: Left Filter Sidebar | Right Search + Clean Tiles -->
+        <div class="nxs-explore-workspace">
+            <!-- Left Filter Sidebar -->
+            <aside class="nxs-explore-sidebar" aria-label="Filter workshops">
+                <div class="nxs-explore-sidebar-head">
+                    <h2 class="nxs-explore-sidebar-title">Filter</h2>
+                    <a asp-controller="Explore" asp-action="Index" class="nxs-explore-reset-link">Reset filter</a>
+                </div>
+
+                <!-- Sleek Registration Type Radio Tiles (applied when clicking Apply filters) -->
+                <fieldset class="nxs-filter-group">
+                    <legend class="nxs-filter-group-label">Registration Type</legend>
+                    <div class="nxs-radio-tile-grid">
+                        <label class="nxs-radio-tile is-full-row @(Model.FeeFilter == ExploreFilters.All ? "is-checked" : "")">
+                            <input type="radio"
+                                   name="fee"
+                                   value="@ExploreFilters.All"
+                                   checked="@(Model.FeeFilter == ExploreFilters.All)"
+                                   class="nxs-radio-native" />
+                            <span class="nxs-radio-dot" aria-hidden="true"></span>
+                            <span class="nxs-radio-label">All</span>
+                        </label>
+
+                        <label class="nxs-radio-tile @(Model.FeeFilter == ExploreFilters.Free ? "is-checked" : "")">
+                            <input type="radio"
+                                   name="fee"
+                                   value="@ExploreFilters.Free"
+                                   checked="@(Model.FeeFilter == ExploreFilters.Free)"
+                                   class="nxs-radio-native"
+                                   data-explore-clear-fees />
+                            <span class="nxs-radio-dot" aria-hidden="true"></span>
+                            <span class="nxs-radio-label">Free</span>
+                        </label>
+
+                        <label class="nxs-radio-tile @(Model.FeeFilter == ExploreFilters.Paid ? "is-checked" : "")">
+                            <input type="radio"
+                                   name="fee"
+                                   value="@ExploreFilters.Paid"
+                                   checked="@(Model.FeeFilter == ExploreFilters.Paid)"
+                                   class="nxs-radio-native" />
+                            <span class="nxs-radio-dot" aria-hidden="true"></span>
+                            <span class="nxs-radio-label">Paid</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="nxs-filter-divider"></div>
+                <p class="nxs-filter-section-heading">Specifications</p>
+
+                <!-- Category Dropdown -->
+                <div class="nxs-filter-group">
+                    <label for="explore-category" class="nxs-filter-group-label">Category</label>
+                    <select id="explore-category"
+                            name="category"
+                            class="nxs-explore-control nxs-explore-select">
+                        <option value="@ExploreFilters.All" selected="@(Model.CategoryFilter == ExploreFilters.All)">All categories</option>
+                        @foreach (var cat in Model.AvailableCategories)
+                        {
+                            <option value="@cat" selected="@(string.Equals(Model.CategoryFilter, cat, StringComparison.OrdinalIgnoreCase))">@cat</option>
+                        }
+                    </select>
+                </div>
+
+                <!-- Format Dropdown -->
+                <div class="nxs-filter-group">
+                    <label for="explore-format" class="nxs-filter-group-label">Format</label>
+                    <select id="explore-format"
+                            name="format"
+                            class="nxs-explore-control nxs-explore-select">
+                        <option value="@ExploreFilters.All" selected="@(Model.FormatFilter == ExploreFilters.All)">All formats</option>
+                        <option value="@ExploreFilters.Physical" selected="@(Model.FormatFilter == ExploreFilters.Physical)">Physical</option>
+                        <option value="@ExploreFilters.Online" selected="@(Model.FormatFilter == ExploreFilters.Online)">Online</option>
+                    </select>
+                </div>
+
+                <!-- Availability Dropdown -->
+                <div class="nxs-filter-group">
+                    <label for="explore-availability" class="nxs-filter-group-label">Availability</label>
+                    <select id="explore-availability"
+                            name="availability"
+                            class="nxs-explore-control nxs-explore-select"
+                            data-explore-availability>
+                        <option value="@ExploreFilters.All" selected="@(Model.AvailabilityFilter == ExploreFilters.All)">All statuses</option>
+                        <option value="@ExploreFilters.Available" selected="@(Model.AvailabilityFilter == ExploreFilters.Available)">Available</option>
+                        <option value="@ExploreFilters.Queue" selected="@(Model.AvailabilityFilter == ExploreFilters.Queue)">Full · Queue</option>
+                        <option value="@ExploreFilters.Closed" selected="@(Model.AvailabilityFilter == ExploreFilters.Closed)">Closed</option>
+                        <option value="@ExploreFilters.Past" selected="@(Model.AvailabilityFilter == ExploreFilters.Past)">Past / Completed</option>
+                    </select>
+                </div>
+
+                <!-- Capacity Min–Max -->
+                <div class="nxs-filter-group">
+                    <span class="nxs-filter-group-label">Capacity (seats)</span>
+                    <div class="nxs-range-row">
+                        <label for="explore-min-cap" class="nxs-sr-only">Minimum capacity</label>
+                        <input id="explore-min-cap"
+                               type="number"
+                               min="0"
+                               name="minCapacity"
+                               value="@(Model.MinCapacity?.ToString(CultureInfo.InvariantCulture))"
+                               placeholder="Min"
+                               class="nxs-explore-control" />
+                        <span class="nxs-range-dash" aria-hidden="true">–</span>
+                        <label for="explore-max-cap" class="nxs-sr-only">Maximum capacity</label>
+                        <input id="explore-max-cap"
+                               type="number"
+                               min="0"
+                               name="maxCapacity"
+                               value="@(Model.MaxCapacity?.ToString(CultureInfo.InvariantCulture))"
+                               placeholder="Max"
+                               class="nxs-explore-control" />
+                    </div>
+                </div>
+
+                <!-- Fee Min–Max -->
+                <div class="nxs-filter-group">
+                    <span class="nxs-filter-group-label">Workshop Fee</span>
+                    <div class="nxs-currency-stack">
+                        <div class="nxs-currency-field">
+                            <span class="nxs-currency-prefix" aria-hidden="true">RM</span>
+                            <label for="explore-min-fee" class="nxs-sr-only">Minimum fee in RM</label>
+                            <input id="explore-min-fee"
+                                   type="number"
+                                   min="0"
+                                   step="1"
+                                   name="minFee"
+                                   value="@(Model.MinFee?.ToString("0.##", CultureInfo.InvariantCulture))"
+                                   placeholder="Min fee"
+                                   class="nxs-currency-input"
+                                   data-explore-fee-input />
+                        </div>
+
+                        <div class="nxs-currency-field">
+                            <span class="nxs-currency-prefix" aria-hidden="true">RM</span>
+                            <label for="explore-max-fee" class="nxs-sr-only">Maximum fee in RM</label>
+                            <input id="explore-max-fee"
+                                   type="number"
+                                   min="0"
+                                   step="1"
+                                   name="maxFee"
+                                   value="@(Model.MaxFee?.ToString("0.##", CultureInfo.InvariantCulture))"
+                                   placeholder="Max fee"
+                                   class="nxs-currency-input"
+                                   data-explore-fee-input />
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="nxs-btn nxs-btn-primary nxs-explore-apply-btn">
+                    Apply filters
+                </button>
+            </aside>
+
+            <!-- Right Main Content: Search Bar + Clean Workshop Tiles -->
+            <div class="nxs-explore-main">
+                <div class="nxs-explore-searchbar">
+                    <svg class="nxs-explore-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <label for="explore-search-input" class="nxs-sr-only">Search workshops</label>
+                    <input id="explore-search-input"
+                           type="search"
+                           name="q"
+                           value="@Model.SearchQuery"
+                           class="nxs-explore-search-input"
+                           placeholder="Search by title, topic, trainer, or venue..."
+                           autocomplete="off"
+                           data-explore-search />
+                </div>
+
+                <p class="nxs-explore-results-meta" aria-live="polite">
+                    Showing <strong data-explore-visible-count>@Model.TotalMatchingCount</strong>
+                    <span data-explore-unit>@(Model.TotalMatchingCount == 1 ? "workshop" : "workshops")</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
+                    {
+                        @:for “<strong>@Model.SearchQuery</strong>”
+                    }
+                </p>
+
+                @if (Model.Events.Count == 0)
+                {
+                    <div class="nxs-empty-card nxs-explore-empty">
+                        <h2 class="nxs-tile-title">No matching workshops found</h2>
+                        <p class="nxs-explore-empty-copy">
+                            Try adjusting your search keywords, category, capacity bounds, or fee range.
+                        </p>
+                        <a asp-controller="Explore" asp-action="Index" class="nxs-btn nxs-btn-soft">Reset all filters</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="nxs-tile-grid" data-explore-grid>
+                        @foreach (var ev in Model.Events)
+                        {
+                            <article class="nxs-tile @(ev.IsSelected ? "is-selected" : "")"
+                                     data-explore-card
+                                     data-explore-search-text="@ev.SearchText"
+                                     data-selected-event="@(ev.IsSelected ? "true" : "false")">
+
+                                <div class="nxs-tile-media">
+                                    <img src="@ev.ImageUrl"
+                                         asp-append-version="true"
+                                         alt="@ev.ImageAlt"
+                                         class="nxs-tile-img"
+                                         loading="lazy"
+                                         decoding="async" />
+
+                                    <span class="nxs-tile-status tone-@ev.AvailabilityTone">
+                                        <span class="nxs-tile-status-dot" aria-hidden="true"></span>
+                                        @ev.AvailabilityLabel
+                                    </span>
+                                </div>
+
+                                <div class="nxs-tile-body">
+                                    <h2 class="nxs-tile-title" title="@ev.Title">@ev.Title</h2>
+                                    <p class="nxs-tile-sub">@ev.EventDateLabel · @ev.FormatLabel</p>
+
+                                    <div class="nxs-tile-metrics">
+                                        <div class="nxs-tile-metric">
+                                            <span class="nxs-tile-metric-label">Capacity</span>
+                                            <span class="nxs-tile-metric-val @(ev.IsFull && !ev.IsClosed && !ev.IsCompleted ? "is-warn-text" : "")">
+                                                @ev.CapacitySummaryLabel
+                                            </span>
+                                            <progress class="nxs-tile-progress @(ev.IsFull && !ev.IsClosed && !ev.IsCompleted ? "is-full" : "")"
+                                                      value="@Math.Min(ev.OccupiedSeats, ev.Capacity)"
+                                                      max="@Math.Max(1, ev.Capacity)"
+                                                      aria-label="@ev.OccupiedSeats of @ev.Capacity seats booked">
+                                                @ev.OccupancyPercent%
+                                            </progress>
+                                        </div>
+
+                                        <div class="nxs-tile-metric nxs-tile-metric-price">
+                                            <span class="nxs-tile-metric-label">Fee</span>
+                                            <span class="nxs-tile-metric-val @(ev.IsFree ? "is-free-text" : "")">
+                                                @ev.PriceLabel
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="nxs-tile-footer">
+                                        <span class="nxs-tile-avatar" aria-hidden="true">@ev.TrainerInitials</span>
+                                        <span class="nxs-tile-trainer-name">@ev.TrainerName</span>
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+
+                    <div class="nxs-empty-card nxs-explore-empty nxs-is-hidden" data-explore-empty>
+                        <h2 class="nxs-tile-title">No workshops match that keyword</h2>
+                        <p class="nxs-explore-empty-copy">
+                            Press Enter to search the full database, or clear the search box to show these workshops again.
+                        </p>
+                    </div>
+                }
+            </div>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/js/explore-filter.js" asp-append-version="true" defer></script>
+}

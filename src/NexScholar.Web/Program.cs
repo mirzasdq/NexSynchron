@@ -36,6 +36,9 @@ public class Program
 
         builder.Services.AddScoped<IHomeShowcaseService, HomeShowcaseService>();
         builder.Services.AddScoped<IMyEventsService, MyEventsService>();
+        builder.Services.AddScoped<IHomeShowcaseService, HomeShowcaseService>();
+        builder.Services.AddScoped<IMyEventsService, MyEventsService>();
+        builder.Services.AddScoped<IExploreService, ExploreService>();
 
         var app = builder.Build();
 

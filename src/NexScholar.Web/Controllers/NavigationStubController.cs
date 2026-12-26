@@ -1,58 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using NexScholar.Web.Data;
-using NexScholar.Web.Models;
 using NexScholar.Web.ViewModels;
 
 namespace NexScholar.Web.Controllers;
 
 /// <summary>
 /// Redirectable placeholder endpoints for the remaining navigation tabs
-/// (Explore, My Booking, Notifications, Profile) while teammates build each module.
+/// (My Booking, Notifications) while teammates build each module.
 /// </summary>
 public sealed class NavigationStubController : Controller
 {
-    private readonly NexScholarDbContext _db;
-
-    public NavigationStubController(NexScholarDbContext db)
-    {
-        _db = db;
-    }
-
-    [HttpGet("/Explore")]
-    public async Task<IActionResult> Explore(int? eventId, CancellationToken ct)
-    {
-        string? selectedTitle = null;
-        if (eventId is > 0)
-        {
-            selectedTitle = await _db.Events
-                .AsNoTracking()
-                .Where(e => e.EventId == eventId.Value && e.Status != EventStatuses.Draft)
-                .Select(e => e.Title)
-                .FirstOrDefaultAsync(ct);
-        }
-
-        ViewData["Title"] = "Explore";
-        ViewData["ActiveTab"] = "explore";
-
-        return View("ComingSoon", new NavigationStubViewModel
-        {
-            ActiveTab = "explore",
-            Eyebrow = "Module Placeholder · Redirect Ready",
-            Title = "Explore Workshops",
-            Description = "The full workshop discovery directory with search, filters, fee tags, and live capacity cards will live here.",
-            AssignedOwner = "Jay (Explore & Event Details)",
-            SelectedEventId = selectedTitle is not null ? eventId : null,
-            SelectedEventTitle = selectedTitle,
-            PlannedScope = new[]
-            {
-                "Keyword search & multi-filter chips (Free, Paid, Online, Physical, Upcoming)",
-                "Workshop grid cards with fee indicators & live seat capacity meters",
-                "Detailed event view with speaker profile, tags, and registration action"
-            }
-        });
-    }
-
     [HttpGet("/MyBookings")]
     public IActionResult MyBookings()
     {
