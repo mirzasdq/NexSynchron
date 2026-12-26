@@ -1,0 +1,114 @@
+@model MyEventsListViewModel
+
+<partial name="_MyEventsSubNav" />
+
+<section class="nxs-wrap nxs-page-shell" aria-labelledby="my-events-list-heading">
+    <div class="nxs-page-head">
+        <div>
+            <span class="nxs-eyebrow">Event Catalogue</span>
+            <h1 id="my-events-list-heading" class="nxs-page-title">Manage Events</h1>
+            <p class="nxs-page-subtitle">Create new workshops, update details, and monitor participant seat capacity.</p>
+        </div>
+
+        <a asp-controller="MyEvents" asp-action="Create" class="nxs-btn nxs-btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+            </svg>
+            Add Event
+        </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="nxs-alert nxs-alert-success" role="status">
+            <span>@Model.StatusMessage</span>
+        </div>
+    }
+
+    <form asp-controller="MyEvents" asp-action="Events" method="get" class="nxs-filter-bar">
+        <div class="nxs-filter-search">
+            <label for="events-search-input" class="nxs-sr-only">Search events</label>
+            <input id="events-search-input" type="search" name="q" value="@Model.SearchQuery" class="nxs-input" placeholder="Search by event name or venue..." />
+        </div>
+
+        <div class="nxs-filter-select">
+            <label for="events-status-select" class="nxs-sr-only">Filter by status</label>
+            <select id="events-status-select" name="status" class="nxs-input">
+                <option value="All" selected="@(Model.StatusFilter == "All")">All Statuses</option>
+                <option value="Published" selected="@(Model.StatusFilter == "Published")">Published</option>
+                <option value="Draft" selected="@(Model.StatusFilter == "Draft")">Draft</option>
+                <option value="RegistrationClosed" selected="@(Model.StatusFilter == "RegistrationClosed")">Registration Closed</option>
+                <option value="Completed" selected="@(Model.StatusFilter == "Completed")">Completed</option>
+                <option value="Cancelled" selected="@(Model.StatusFilter == "Cancelled")">Cancelled</option>
+            </select>
+        </div>
+
+        <button type="submit" class="nxs-btn nxs-btn-soft">Filter</button>
+    </form>
+
+    @if (Model.Events.Count == 0)
+    {
+        <div class="nxs-empty-card">
+            <h3 class="nxs-event-title">No matching events found</h3>
+            <p class="nxs-section-subtitle">Try clearing your filters or click Add Event to create a new workshop.</p>
+        </div>
+    }
+    else
+    {
+        <div class="nxs-table-card">
+            <div class="nxs-table-scroll">
+                <table class="nxs-table">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Date &amp; Time</th>
+                            <th>Venue</th>
+                            <th>Trainer</th>
+                            <th>Fee</th>
+                            <th>Seats</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ev in Model.Events)
+                        {
+                            <tr>
+                                <td data-label="Event">
+                                    <div class="nxs-table-event-cell">
+                                        <img src="@ev.ImageUrl" asp-append-version="true" alt="@ev.Title" class="nxs-table-thumb" loading="lazy" />
+                                        <div>
+                                            <div class="nxs-td-strong">@ev.Title</div>
+                                            <div class="nxs-td-sub">@ev.Status</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td data-label="Date & Time">
+                                    <div class="nxs-td-strong">@ev.EventDateLabel</div>
+                                    <div class="nxs-td-sub">@ev.TimeRangeLabel</div>
+                                </td>
+                                <td data-label="Venue">@ev.VenueLabel</td>
+                                <td data-label="Trainer">@ev.TrainerName</td>
+                                <td class="nxs-td-strong" data-label="Fee">@ev.FeeLabel</td>
+                                <td data-label="Seats">@ev.OccupiedSeats / @ev.Capacity</td>
+                                <td data-label="Status">
+                                    <span class="nxs-status-pill tone-@ev.RegistrationBadgeTone">
+                                        <span class="nxs-status-dot" aria-hidden="true"></span>
+                                        @ev.RegistrationBadgeLabel
+                                    </span>
+                                </td>
+                                <td data-label="Actions">
+                                    <div class="nxs-table-actions">
+                                        <a asp-controller="MyEvents" asp-action="Manage" asp-route-id="@ev.EventId" class="nxs-btn nxs-btn-soft nxs-btn-sm">Manage</a>
+                                        <a asp-controller="MyEvents" asp-action="Edit" asp-route-id="@ev.EventId" class="nxs-btn-link">Edit</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>

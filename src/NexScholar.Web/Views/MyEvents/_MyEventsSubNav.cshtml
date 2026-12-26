@@ -1,0 +1,49 @@
+@{
+    var subTab = (ViewData["MyEventsSubTab"] as string ?? "overview").ToLowerInvariant();
+    bool IsSub(string tab) => string.Equals(subTab, tab, StringComparison.OrdinalIgnoreCase);
+}
+<div class="nxs-subnav-bar">
+    <nav class="nxs-wrap nxs-subnav-inner" aria-label="My Events sections">
+        <a asp-controller="MyEvents" asp-action="Overview" class="nxs-subnav-tab @(IsSub("overview") ? "is-active" : "")" aria-current="@(IsSub("overview") ? "page" : null)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="7" height="9" x="3" y="3" rx="1" />
+                <rect width="7" height="5" x="14" y="3" rx="1" />
+                <rect width="7" height="9" x="14" y="12" rx="1" />
+                <rect width="7" height="5" x="3" y="16" rx="1" />
+            </svg>
+            Overview
+        </a>
+
+        <a asp-controller="MyEvents" asp-action="Events" class="nxs-subnav-tab @(IsSub("events") ? "is-active" : "")" aria-current="@(IsSub("events") ? "page" : null)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 2v4" />
+                <path d="M16 2v4" />
+                <rect width="18" height="18" x="3" y="4" rx="2" />
+                <path d="M3 10h18" />
+            </svg>
+            Events
+        </a>
+
+        <a asp-controller="MyEvents" asp-action="Attendance" class="nxs-subnav-tab @(IsSub("attendance") ? "is-active" : "")" aria-current="@(IsSub("attendance") ? "page" : null)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                <path d="M7 12h10" />
+            </svg>
+            Attendance
+        </a>
+
+        <a asp-controller="MyEvents" asp-action="Reports" class="nxs-subnav-tab @(IsSub("reports") ? "is-active" : "")" aria-current="@(IsSub("reports") ? "page" : null)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6" />
+                <path d="M16 13H8" />
+                <path d="M16 17H8" />
+                <path d="M10 9H8" />
+            </svg>
+            Reports
+        </a>
+    </nav>
+</div>

@@ -1,0 +1,354 @@
+@model AttendancePageViewModel
+@{
+    bool isInsideEvent = Model.SelectedEvent is not null;
+    int totalExpected = isInsideEvent
+        ? Model.CheckedInAttendees.Count + Model.PendingAttendees.Count
+        : 0;
+}
+
+<partial name="_MyEventsSubNav" />
+
+<section class="nxs-wrap nxs-page-shell" aria-labelledby="attendance-heading">
+    <div class="nxs-page-head">
+        <div>
+            <span class="nxs-eyebrow">Live Check-In</span>
+            <h1 id="attendance-heading" class="nxs-page-title">
+                @(isInsideEvent ? Model.SelectedEvent!.Title : "Attendance Scanner")
+            </h1>
+            <p class="nxs-page-subtitle">
+                @(isInsideEvent
+                    ? $"{Model.SelectedEvent!.EventDateLabel} · {Model.SelectedEvent.TimeLabel} · {Model.SelectedEvent.VenueLabel}"
+                    : "Scan a participant's QR code immediately, or tap an event block below to view attendees.")
+            </p>
+        </div>
+
+        @if (isInsideEvent)
+        {
+            <a asp-controller="MyEvents" asp-action="Attendance" class="nxs-btn nxs-btn-soft">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m12 19-7-7 7-7" />
+                    <path d="M19 12H5" />
+                </svg>
+                All Event Blocks
+            </a>
+        }
+    </div>
+
+    <div class="nxs-attendance-grid" data-attendance-scanner>
+        <article class="nxs-soft-card nxs-scanner-card">
+            <div class="nxs-qr-viewport" data-qr-viewport>
+                <video id="qr-video" class="nxs-qr-video nxs-is-hidden" playsinline muted></video>
+                <div class="nxs-qr-idle" data-qr-idle>
+                    <div class="nxs-qr-reticle" aria-hidden="true">
+                        <span></span>
+                    </div>
+                    <p class="nxs-qr-idle-text">
+                        @(isInsideEvent
+                            ? $"Ready to scan QR codes for {Model.SelectedEvent!.Title}."
+                            : "Camera is off. Tap Start Camera to scan any participant QR code.")
+                    </p>
+                </div>
+            </div>
+
+            <div class="nxs-scanner-controls">
+                <button type="button" class="nxs-btn nxs-btn-soft" data-qr-toggle>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                        <circle cx="12" cy="13" r="3" />
+                    </svg>
+                    <span data-qr-toggle-label>Start Camera</span>
+                </button>
+                <span class="nxs-muted-text nxs-camera-hint" data-qr-camera-status aria-live="polite">
+                    @(isInsideEvent ? "Scoped to this event." : "Scans across all your events.")
+                </span>
+            </div>
+
+            <form asp-controller="MyEvents" asp-action="RecordAttendance" method="post" class="nxs-form-stack" data-qr-form>
+                @Html.AntiForgeryToken()
+
+                @if (isInsideEvent)
+                {
+                    <input type="hidden" name="eventId" value="@Model.SelectedEvent!.EventId" data-qr-event-id />
+                }
+
+                <div class="nxs-field">
+                    <label for="qr-code-input" class="nxs-label">Check-in Code / Booking Reference</label>
+                    <input id="qr-code-input"
+                           name="checkInCode"
+                           type="text"
+                           class="nxs-input"
+                           placeholder="e.g. NXS-UP-4-01"
+                           autocomplete="off"
+                           data-qr-code-input />
+                </div>
+
+                <button type="submit" class="nxs-btn nxs-btn-primary nxs-btn-full" data-qr-submit>
+                    Record Attendance
+                </button>
+            </form>
+
+            <div class="nxs-alert nxs-is-hidden" role="status" aria-live="polite" data-qr-feedback></div>
+
+            @if (Model.SampleCheckInCodes.Count > 0)
+            {
+                <div class="nxs-quick-codes">
+                    <span class="nxs-field-hint">Pending confirmed codes (tap to fill):</span>
+                    <div class="nxs-quick-code-chips">
+                        @foreach (var code in Model.SampleCheckInCodes)
+                        {
+                            <button type="button" class="nxs-chip-btn" data-quick-code="@code">@code</button>
+                        }
+                    </div>
+                </div>
+            }
+        </article>
+
+        @if (!isInsideEvent)
+        {
+            <div class="nxs-attendance-blocks-panel">
+                <div class="nxs-panel-head">
+                    <div>
+                        <h2 class="nxs-card-title">Select an Event</h2>
+                        <p class="nxs-muted-text">Press any event to view its checked-in and pending attendees.</p>
+                    </div>
+                </div>
+
+                <form asp-controller="MyEvents" asp-action="Attendance" method="get" class="nxs-filter-bar">
+                    <div class="nxs-filter-search">
+                        <label for="attendance-event-search" class="nxs-sr-only">Search events</label>
+                        <input id="attendance-event-search"
+                               type="search"
+                               name="q"
+                               value="@Model.SearchQuery"
+                               class="nxs-input"
+                               placeholder="Search for an event by name or venue..."
+                               data-event-block-search />
+                    </div>
+                    <button type="submit" class="nxs-btn nxs-btn-soft">Search</button>
+                </form>
+
+                @if (Model.EventBlocks.Count == 0)
+                {
+                    <div class="nxs-empty-card">
+                        <h3 class="nxs-event-title">No matching events found</h3>
+                        <p class="nxs-section-subtitle">Try another search keyword or create a new event in the Events tab.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="nxs-attendance-events-stack" data-event-blocks-list>
+                        @foreach (var ev in Model.EventBlocks)
+                        {
+                            <a asp-controller="MyEvents"
+                               asp-action="Attendance"
+                               asp-route-eventId="@ev.EventId"
+                               class="nxs-attendance-rect-card"
+                               data-event-card-id="@ev.EventId"
+                               data-event-search-text="@($"{ev.Title} {ev.VenueLabel}".ToLowerInvariant())"
+                               data-expected-count="@ev.ExpectedCount"
+                               data-checkedin-count="@ev.CheckedInCount">
+
+                                <div class="nxs-rect-thumb-wrap">
+                                    <img src="@ev.ImageUrl"
+                                         asp-append-version="true"
+                                         alt="@ev.Title banner"
+                                         class="nxs-rect-thumb-img"
+                                         loading="lazy"
+                                         decoding="async" />
+                                </div>
+
+                                <div class="nxs-rect-body">
+                                    <div class="nxs-rect-top">
+                                        <span class="nxs-status-pill tone-@ev.StatusTone">
+                                            <span class="nxs-status-dot" aria-hidden="true"></span>
+                                            @ev.StatusLabel
+                                        </span>
+                                        <span class="nxs-rect-capacity">Capacity @ev.Capacity seats</span>
+                                    </div>
+
+                                    <h3 class="nxs-rect-title">@ev.Title</h3>
+
+                                    <div class="nxs-rect-meta">
+                                        <span class="nxs-event-meta-row">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M8 2v4" />
+                                                <path d="M16 2v4" />
+                                                <rect width="18" height="18" x="3" y="4" rx="2" />
+                                                <path d="M3 10h18" />
+                                            </svg>
+                                            @ev.EventDateLabel
+                                        </span>
+
+                                        <span class="nxs-event-meta-row">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <polyline points="12 6 12 12 16 14" />
+                                            </svg>
+                                            @ev.TimeLabel
+                                        </span>
+
+                                        <span class="nxs-event-meta-row">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+                                                <circle cx="12" cy="10" r="3" />
+                                            </svg>
+                                            @ev.VenueLabel
+                                        </span>
+                                    </div>
+
+                                    <div class="nxs-rect-progress-row">
+                                        <div class="nxs-rect-progress-wrap">
+                                            <div class="nxs-capacity-head">
+                                                <span class="nxs-capacity-label">Checked In</span>
+                                                <span class="nxs-capacity-count" data-card-ratio>@ev.CheckedInCount/@ev.ExpectedCount attendees</span>
+                                            </div>
+                                            <progress class="nxs-capacity-meter"
+                                                      value="@ev.CheckedInCount"
+                                                      max="@Math.Max(1, ev.ExpectedCount)"
+                                                      data-card-progress
+                                                      aria-label="@ev.CheckedInCount of @ev.ExpectedCount attendees checked in">
+                                                @ev.CheckInPercent%
+                                            </progress>
+                                        </div>
+
+                                        <span class="nxs-btn-link nxs-rect-cta">
+                                            View attendees
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M5 12h14" />
+                                                <path d="m12 5 7 7-7 7" />
+                                            </svg>
+                                        </span>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                    </div>
+
+                    <div class="nxs-empty-card nxs-is-hidden" data-event-blocks-empty>
+                        <h3 class="nxs-event-title">No matching events</h3>
+                        <p class="nxs-section-subtitle">No events match your current search.</p>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <article class="nxs-soft-card nxs-roster-card" data-event-roster>
+                <div class="nxs-event-context-bar">
+                    <img src="@Model.SelectedEvent!.ImageUrl" asp-append-version="true" alt="@Model.SelectedEvent.Title" class="nxs-context-thumb" />
+                    <div class="nxs-context-info">
+                        <h2 class="nxs-card-title">Attendee Roster</h2>
+                        <p class="nxs-muted-text">
+                            <span data-roster-summary>@Model.CheckedInAttendees.Count of @totalExpected checked in</span>
+                        </p>
+                    </div>
+                    <span class="nxs-status-pill tone-available">
+                        <span class="nxs-status-dot" aria-hidden="true"></span>
+                        <span data-checkedin-pill>@Model.CheckedInAttendees.Count Checked In</span>
+                    </span>
+                </div>
+
+                <form asp-controller="MyEvents" asp-action="Attendance" method="get" class="nxs-filter-bar nxs-mt-sm">
+                    <input type="hidden" name="eventId" value="@Model.SelectedEvent.EventId" />
+                    <div class="nxs-filter-search">
+                        <label for="roster-search-input" class="nxs-sr-only">Search attendee name or reference</label>
+                        <input id="roster-search-input"
+                               type="search"
+                               name="q"
+                               value="@Model.SearchQuery"
+                               class="nxs-input"
+                               placeholder="Find attendee by name or booking reference..." />
+                    </div>
+                    <button type="submit" class="nxs-btn nxs-btn-soft">Search</button>
+                </form>
+
+                <!-- TOP SECTION: Scanned / Checked-In Attendees -->
+                <div class="nxs-roster-section">
+                    <div class="nxs-roster-section-head">
+                        <span class="nxs-roster-section-title">Scanned &amp; Checked In</span>
+                        <span class="nxs-roster-count-badge nxs-count-checkedin" data-checkedin-count>@Model.CheckedInAttendees.Count</span>
+                    </div>
+
+                    <div class="nxs-attendee-list" data-checkedin-list>
+                        @if (Model.CheckedInAttendees.Count == 0)
+                        {
+                            <div class="nxs-roster-empty" data-checkedin-empty>
+                                No participants have scanned in yet for this event.
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var att in Model.CheckedInAttendees)
+                            {
+                                <div class="nxs-attendee-row is-checkedin" data-booking-ref="@att.BookingReference">
+                                    <div class="nxs-attendee-main">
+                                        <span class="nxs-attendee-avatar is-checkedin" aria-hidden="true">@att.Initials</span>
+                                        <div>
+                                            <div class="nxs-attendee-name">@att.ParticipantName</div>
+                                            <div class="nxs-attendee-ref">@att.BookingReference</div>
+                                        </div>
+                                    </div>
+                                    <div class="nxs-attendee-meta">
+                                        <span class="nxs-status-pill tone-available">
+                                            <span class="nxs-status-dot" aria-hidden="true"></span>
+                                            Checked In
+                                        </span>
+                                        <span class="nxs-attendee-time">@att.CheckedInTimeLabel</span>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+
+                <!-- DIVIDER BETWEEN CHECKED-IN AND PENDING -->
+                <div class="nxs-attendance-divider" role="separator" aria-label="Pending attendees section">
+                    <span class="nxs-divider-line" aria-hidden="true"></span>
+                    <span class="nxs-divider-label">
+                        Pending Check-In
+                        <span class="nxs-roster-count-badge" data-pending-count>@Model.PendingAttendees.Count</span>
+                    </span>
+                    <span class="nxs-divider-line" aria-hidden="true"></span>
+                </div>
+
+                <!-- BOTTOM SECTION: Pending Attendees -->
+                <div class="nxs-roster-section">
+                    <div class="nxs-attendee-list" data-pending-list>
+                        @if (Model.PendingAttendees.Count == 0)
+                        {
+                            <div class="nxs-roster-empty" data-pending-empty>
+                                All confirmed participants have checked in!
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var att in Model.PendingAttendees)
+                            {
+                                <div class="nxs-attendee-row is-pending" data-booking-ref="@att.BookingReference">
+                                    <div class="nxs-attendee-main">
+                                        <span class="nxs-attendee-avatar" aria-hidden="true">@att.Initials</span>
+                                        <div>
+                                            <div class="nxs-attendee-name">@att.ParticipantName</div>
+                                            <div class="nxs-attendee-ref">@att.BookingReference</div>
+                                        </div>
+                                    </div>
+                                    <div class="nxs-attendee-meta">
+                                        <span class="nxs-status-pill tone-closed">Pending</span>
+                                        <button type="button" class="nxs-btn nxs-btn-soft nxs-btn-sm" data-quick-checkin="@att.BookingReference">
+                                            Check In
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/lib/jsqr/jsQR.js" asp-append-version="true" defer></script>
+    <script src="~/js/attendance-scanner.js" asp-append-version="true" defer></script>
+}

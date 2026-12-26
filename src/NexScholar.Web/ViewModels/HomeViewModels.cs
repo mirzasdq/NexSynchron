@@ -70,6 +70,8 @@ public sealed class HeaderNavViewModel
     public string ActiveTab { get; init; } = "home";
     public int UnreadNotificationsCount { get; init; }
     public string Initials { get; init; } = string.Empty;
+    public bool IsOrganiser { get; init; }
+    public bool IsTrainer { get; init; }
 }
 
 public sealed class NavigationStubViewModel

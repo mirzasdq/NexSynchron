@@ -45,6 +45,10 @@
                 <a href="/Explore" class="nxs-footer-link">Explore</a>
                 <a href="/MyBookings" class="nxs-footer-link">My Booking</a>
                 <a href="/Notifications" class="nxs-footer-link">Notifications</a>
+                @if (User.IsInRole(UserRoles.Organiser))
+                {
+                    <a href="/MyEvents" class="nxs-footer-link">My Events</a>
+                }
                 <a href="/Profile" class="nxs-footer-link">Profile</a>
             </nav>
         </div>

@@ -42,3 +42,16 @@ public static class NotificationCategories
     public const string EventReminder = "EventReminder";
     public const string Cancellation = "Cancellation";
 }
+
+public static class PaymentStatuses
+{
+    public const string Success = "Success";
+    public const string Refunded = "Refunded";
+    public const string Pending = "Pending";
+    public const string Failed = "Failed";
+}
+
+public static class CustomClaimTypes
+{
+    public const string IsTrainer = "nxs:is_trainer";
+}

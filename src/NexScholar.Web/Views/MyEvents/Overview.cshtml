@@ -1,0 +1,121 @@
+@model MyEventsOverviewViewModel
+
+<partial name="_MyEventsSubNav" />
+
+<section class="nxs-wrap nxs-page-shell" aria-labelledby="my-events-overview-heading">
+    <div class="nxs-page-head">
+        <div>
+            <span class="nxs-eyebrow">Organiser Workspace</span>
+            <h1 id="my-events-overview-heading" class="nxs-page-title">My Events</h1>
+            <p class="nxs-page-subtitle">Monitor your recent events, registrations, and payment summaries in one place.</p>
+        </div>
+
+        <a asp-controller="MyEvents" asp-action="Create" class="nxs-btn nxs-btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+            </svg>
+            Add Event
+        </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="nxs-alert nxs-alert-success" role="status">
+            <span>@Model.StatusMessage</span>
+        </div>
+    }
+
+    <div class="nxs-kpi-grid" aria-label="Registration and payment summary">
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Confirmed Bookings</span>
+            <strong class="nxs-kpi-value">@Model.Summary.ConfirmedBookingsCount</strong>
+        </div>
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Seats on Hold</span>
+            <strong class="nxs-kpi-value">@Model.Summary.SeatsOnHoldCount</strong>
+        </div>
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Waitlist Queue</span>
+            <strong class="nxs-kpi-value">@Model.Summary.WaitlistCount</strong>
+        </div>
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Total Received</span>
+            <strong class="nxs-kpi-value">RM @Model.Summary.TotalReceived.ToString("N2")</strong>
+        </div>
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Total Refunded</span>
+            <strong class="nxs-kpi-value">RM @Model.Summary.TotalRefunded.ToString("N2")</strong>
+        </div>
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Net Revenue</span>
+            <strong class="nxs-kpi-value nxs-kpi-accent">RM @Model.Summary.NetRevenue.ToString("N2")</strong>
+        </div>
+    </div>
+
+    <div class="nxs-panel-head">
+        <h2 class="nxs-card-title">Recent Events &amp; Payment Summary</h2>
+        @if (Model.TotalEventsCount > 0)
+        {
+            <span class="nxs-muted-text">Showing @Model.Events.Count of @Model.TotalEventsCount events</span>
+        }
+    </div>
+
+    @if (Model.Events.Count == 0)
+    {
+        <div class="nxs-empty-card">
+            <h3 class="nxs-event-title">No events created yet</h3>
+            <p class="nxs-section-subtitle">Click Add Event to publish your first workshop.</p>
+        </div>
+    }
+    else
+    {
+        <div class="nxs-table-card">
+            <div class="nxs-table-scroll">
+                <table class="nxs-table">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Date</th>
+                            <th>Seats</th>
+                            <th>Fee</th>
+                            <th>Payments Received</th>
+                            <th>Registration</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ev in Model.Events)
+                        {
+                            <tr>
+                                <td class="nxs-td-strong" data-label="Event">@ev.Title</td>
+                                <td data-label="Date">@ev.EventDateLabel</td>
+                                <td data-label="Seats">@ev.OccupiedSeats / @ev.Capacity</td>
+                                <td data-label="Fee">@ev.FeeLabel</td>
+                                <td class="nxs-td-strong" data-label="Payments Received">RM @ev.EventRevenue.ToString("N2")</td>
+                                <td data-label="Registration">
+                                    <span class="nxs-status-pill tone-@ev.RegistrationBadgeTone">
+                                        <span class="nxs-status-dot" aria-hidden="true"></span>
+                                        @ev.RegistrationBadgeLabel
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (Model.HasMoreEvents)
+        {
+            <div class="nxs-overview-more-wrap">
+                <a asp-controller="MyEvents" asp-action="Events" class="nxs-btn nxs-btn-soft">
+                    More
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+        }
+    }
+</section>

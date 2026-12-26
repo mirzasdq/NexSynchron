@@ -66,6 +66,7 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
                 e.EventDate,
                 e.VenueOrMeetingUrl,
                 e.Capacity,
+                e.ImageUrl,
                 TrainerName = e.Trainer != null ? e.Trainer.FullName : "NexScholar Faculty"
             })
             .Take(5)
@@ -95,7 +96,7 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
         {
             var isOnline = IsOnlineVenue(ev.VenueOrMeetingUrl);
             var category = InferCategory(ev.Title, ev.Description);
-            var imgUrl = ResolveSafeImagePath(ev.Title, ev.Description, index);
+            var imgUrl = ResolveSafeImagePath(ev.ImageUrl, ev.Title, ev.Description, index);
             var cohortSize = pastAttendeeCounts.TryGetValue(ev.EventId, out var c) && c >= 10
                 ? c
                 : ev.Capacity;
@@ -140,6 +141,7 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
                 e.Capacity,
                 e.RegistrationDeadline,
                 e.Status,
+                e.ImageUrl,
                 TrainerName = e.Trainer != null ? e.Trainer.FullName : "NexScholar Trainer"
             })
             .Take(12)
@@ -191,7 +193,7 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
                         DeadlineLabel = ev.RegistrationDeadline.ToString("d MMM yyyy", CultureInfo.InvariantCulture),
                         AvailabilityLabel = availabilityLabel,
                         AvailabilityTone = availabilityTone,
-                        ImageUrl = ResolveSafeImagePath(ev.Title, ev.Description, index),
+                        ImageUrl = ResolveSafeImagePath(ev.ImageUrl, ev.Title, ev.Description, index),
                         ImageAlt = $"{ev.Title} workshop banner"
                     }
                 };
@@ -297,6 +299,25 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
             return parts[0][..Math.Min(2, parts[0].Length)].ToUpperInvariant();
 
         return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
+    }
+
+    public static string ResolveSafeImagePath(string? customImageUrl, string title, string description, int fallbackIndex)
+    {
+        if (!string.IsNullOrWhiteSpace(customImageUrl))
+        {
+            var trimmed = customImageUrl.Trim();
+            if (AllowedWorkshopImages.Contains(trimmed, StringComparer.Ordinal))
+                return trimmed;
+
+            if (trimmed.StartsWith("/uploads/events/", StringComparison.Ordinal) &&
+                !trimmed.Contains("..", StringComparison.Ordinal) &&
+                !trimmed.Contains('\\', StringComparison.Ordinal))
+            {
+                return trimmed;
+            }
+        }
+
+        return ResolveSafeImagePath(title, description, fallbackIndex);
     }
 
     public static string ResolveSafeImagePath(string title, string description, int fallbackIndex)

@@ -9,9 +9,66 @@ public static class DatabaseSeeder
     public static async Task SeedAsync(NexScholarDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
+        await EnsureSchemaUpToDateAsync(db);
 
-        if (await db.Events.AnyAsync())
-            return;
+        if (!await db.Events.AnyAsync())
+        {
+            await SeedInitialEventsAndUsersAsync(db);
+        }
+
+        await SeedMissingPaymentsAndCheckInsAsync(db);
+    }
+
+    private static async Task EnsureSchemaUpToDateAsync(NexScholarDbContext db)
+    {
+        const string schemaPatchSql = @"
+IF COL_LENGTH('dbo.Users', 'IsTrainer') IS NULL
+BEGIN
+    ALTER TABLE dbo.Users ADD IsTrainer BIT NOT NULL CONSTRAINT DF_Users_IsTrainer DEFAULT (0);
+END
+
+IF COL_LENGTH('dbo.Events', 'ImageUrl') IS NULL
+BEGIN
+    ALTER TABLE dbo.Events ADD ImageUrl NVARCHAR(300) NULL;
+END
+
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('dbo.Events') AND name = 'TrainerId' AND is_nullable = 0
+)
+BEGIN
+    ALTER TABLE dbo.Events ALTER COLUMN TrainerId INT NULL;
+END
+
+IF COL_LENGTH('dbo.Bookings', 'CheckedInAt') IS NULL
+BEGIN
+    ALTER TABLE dbo.Bookings ADD CheckedInAt DATETIME2 NULL;
+END
+
+IF OBJECT_ID('dbo.Payments', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Payments (
+        PaymentId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Payments PRIMARY KEY,
+        TransactionReference NVARCHAR(40) NOT NULL,
+        BookingId INT NOT NULL,
+        EventId INT NOT NULL,
+        Amount DECIMAL(10,2) NOT NULL,
+        Status NVARCHAR(25) NOT NULL,
+        PaidAt DATETIME2 NOT NULL,
+        RefundedAt DATETIME2 NULL,
+        CONSTRAINT CK_Payments_Amount CHECK ([Amount] >= 0),
+        CONSTRAINT FK_Payments_Bookings_BookingId FOREIGN KEY (BookingId) REFERENCES dbo.Bookings(BookingId),
+        CONSTRAINT FK_Payments_Events_EventId FOREIGN KEY (EventId) REFERENCES dbo.Events(EventId)
+    );
+    CREATE UNIQUE INDEX IX_Payments_TransactionReference ON dbo.Payments(TransactionReference);
+    CREATE UNIQUE INDEX IX_Payments_BookingId ON dbo.Payments(BookingId);
+    CREATE INDEX IX_Payments_EventId ON dbo.Payments(EventId);
+END";
+        await db.Database.ExecuteSqlRawAsync(schemaPatchSql);
+    }
+
+    private static async Task SeedInitialEventsAndUsersAsync(NexScholarDbContext db)
+    {
 
         string HashDemoPassword(string password)
         {
@@ -190,6 +247,8 @@ public static class DatabaseSeeder
             db.Bookings.Add(booking);
             await db.SaveChangesAsync();
 
+            booking.CheckedInAt = seed.Workshop.EventDate.Date.Add(seed.Workshop.StartTime).AddMinutes(-12 + i * 3);
+
             db.Feedbacks.Add(new Feedback
             {
                 BookingId = booking.BookingId,
@@ -216,6 +275,45 @@ public static class DatabaseSeeder
                     Status = BookingStatuses.Confirmed,
                     CreatedAt = DateTime.UtcNow.AddDays(-2).AddMinutes(j * 11),
                     UpdatedAt = DateTime.UtcNow.AddDays(-2).AddMinutes(j * 11)
+                });
+            }
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedMissingPaymentsAndCheckInsAsync(NexScholarDbContext db)
+    {
+        var pastCheckedInNeeded = await db.Bookings
+            .Include(b => b.Event)
+            .Where(b => b.Status == BookingStatuses.Certified && b.CheckedInAt == null && b.Event != null)
+            .ToListAsync();
+
+        foreach (var b in pastCheckedInNeeded)
+        {
+            b.CheckedInAt = b.Event!.EventDate.Date.Add(b.Event.StartTime).AddMinutes(-10);
+        }
+
+        if (!await db.Payments.AnyAsync())
+        {
+            var paidBookings = await db.Bookings
+                .Include(b => b.Event)
+                .Where(b => b.Event != null && b.Event.FeeAmount > 0m &&
+                            BookingStatuses.ConfirmedEquivalent.Contains(b.Status))
+                .OrderBy(b => b.BookingId)
+                .ToListAsync();
+
+            int seq = 1041;
+            foreach (var booking in paidBookings)
+            {
+                db.Payments.Add(new Payment
+                {
+                    TransactionReference = $"NP-{seq++}",
+                    BookingId = booking.BookingId,
+                    EventId = booking.EventId,
+                    Amount = booking.Event!.FeeAmount,
+                    Status = PaymentStatuses.Success,
+                    PaidAt = booking.CreatedAt
                 });
             }
         }

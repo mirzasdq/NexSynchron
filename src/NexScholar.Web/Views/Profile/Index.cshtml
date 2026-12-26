@@ -1,0 +1,150 @@
+@model ProfileIndexViewModel
+
+<section class="nxs-wrap nxs-page-shell" aria-labelledby="profile-heading">
+    <div class="nxs-page-head">
+        <div>
+            <span class="nxs-eyebrow">Account &amp; Role Categorisation</span>
+            <h1 id="profile-heading" class="nxs-page-title">Profile</h1>
+            <p class="nxs-page-subtitle">View your NexScholar account category, Trainer label, and personal details.</p>
+        </div>
+
+        @if (Model.IsOrganiser)
+        {
+            <a asp-controller="MyEvents" asp-action="Overview" class="nxs-btn nxs-btn-primary">
+                Open My Events
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                </svg>
+            </a>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="nxs-alert nxs-alert-success" role="status">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <span>@Model.StatusMessage</span>
+        </div>
+    }
+
+    <div class="nxs-profile-grid">
+        <article class="nxs-soft-card nxs-profile-identity-card">
+            <div class="nxs-profile-hero-row">
+                <div class="nxs-profile-avatar-lg" aria-hidden="true">@Model.Initials</div>
+                <div class="nxs-profile-identity-meta">
+                    <h2 class="nxs-card-title">@Model.FullName</h2>
+                    <p class="nxs-muted-text">@Model.Email</p>
+                    <div class="nxs-badge-row">
+                        @if (Model.IsOrganiser)
+                        {
+                            <span class="nxs-role-badge nxs-role-organiser">Organiser</span>
+                        }
+                        else
+                        {
+                            <span class="nxs-role-badge nxs-role-participant">Participant</span>
+                        }
+
+                        @if (Model.IsTrainer)
+                        {
+                            <span class="nxs-role-badge nxs-role-trainer">Trainer</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="nxs-profile-stats-well">
+                <div class="nxs-profile-stat">
+                    <span class="nxs-profile-stat-label">Active Bookings</span>
+                    <strong class="nxs-profile-stat-value">@Model.TotalBookingsCount</strong>
+                </div>
+                <div class="nxs-profile-stat">
+                    <span class="nxs-profile-stat-label">Workshops Attended</span>
+                    <strong class="nxs-profile-stat-value">@Model.AttendedCount</strong>
+                </div>
+                @if (Model.IsOrganiser)
+                {
+                    <div class="nxs-profile-stat">
+                        <span class="nxs-profile-stat-label">Events Organised</span>
+                        <strong class="nxs-profile-stat-value">@Model.OrganisedEventsCount</strong>
+                    </div>
+                }
+            </div>
+
+            <div class="nxs-switcher-panel">
+                <div class="nxs-switcher-head">
+                    <h3 class="nxs-subcard-title">Switch Profile View</h3>
+                    <p class="nxs-muted-text">Preview Participant, Trainer-labelled Participant, or Organiser access (no login page yet).</p>
+                </div>
+
+                <div class="nxs-switcher-grid" role="group" aria-label="Profile role switcher">
+                    <form asp-controller="Profile" asp-action="SwitchRole" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="mode" value="participant" />
+                        <button type="submit" class="nxs-role-switch-btn @(Model.ActiveMode == "participant" ? "is-selected" : "")" aria-pressed="@(Model.ActiveMode == "participant" ? "true" : "false")">
+                            <span class="nxs-role-switch-title">Participant</span>
+                            <span class="nxs-role-switch-sub">Standard participant view</span>
+                        </button>
+                    </form>
+
+                    <form asp-controller="Profile" asp-action="SwitchRole" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="mode" value="trainer" />
+                        <button type="submit" class="nxs-role-switch-btn @(Model.ActiveMode == "trainer" ? "is-selected" : "")" aria-pressed="@(Model.ActiveMode == "trainer" ? "true" : "false")">
+                            <span class="nxs-role-switch-title">Trainer</span>
+                            <span class="nxs-role-switch-sub">Participant + Trainer label</span>
+                        </button>
+                    </form>
+
+                    <form asp-controller="Profile" asp-action="SwitchRole" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="mode" value="organiser" />
+                        <button type="submit" class="nxs-role-switch-btn @(Model.ActiveMode == "organiser" ? "is-selected" : "")" aria-pressed="@(Model.ActiveMode == "organiser" ? "true" : "false")">
+                            <span class="nxs-role-switch-title">Organiser</span>
+                            <span class="nxs-role-switch-sub">Unlocks My Events tab</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </article>
+
+        <article class="nxs-soft-card">
+            <h2 class="nxs-card-title">Personal Details</h2>
+            <p class="nxs-muted-text nxs-mb-md">Keep your display name and contact number up to date.</p>
+
+            <form asp-controller="Profile" asp-action="Update" method="post" class="nxs-form-stack">
+                @Html.AntiForgeryToken()
+
+                <div class="nxs-field">
+                    <label asp-for="EditInput.FullName" class="nxs-label">Full Name</label>
+                    <input asp-for="EditInput.FullName" class="nxs-input" autocomplete="name" />
+                    <span asp-validation-for="EditInput.FullName" class="nxs-field-error"></span>
+                </div>
+
+                <div class="nxs-field">
+                    <label class="nxs-label" for="profile-email-readonly">Email Address</label>
+                    <input id="profile-email-readonly" type="email" value="@Model.Email" class="nxs-input" readonly />
+                </div>
+
+                <div class="nxs-field">
+                    <label asp-for="EditInput.PhoneNumber" class="nxs-label">Phone Number</label>
+                    <input asp-for="EditInput.PhoneNumber" class="nxs-input" placeholder="+60 12-345 6789" autocomplete="tel" />
+                    <span asp-validation-for="EditInput.PhoneNumber" class="nxs-field-error"></span>
+                </div>
+
+                <div class="nxs-field">
+                    <span class="nxs-label">Account Category</span>
+                    <div class="nxs-readonly-pill">
+                        <span>@(Model.IsOrganiser ? "Organiser" : "Participant")@(Model.IsTrainer ? " · Trainer Label" : "")</span>
+                    </div>
+                </div>
+
+                <div class="nxs-form-actions">
+                    <button type="submit" class="nxs-btn nxs-btn-primary">Save Details</button>
+                </div>
+            </form>
+        </article>
+    </div>
+</section>

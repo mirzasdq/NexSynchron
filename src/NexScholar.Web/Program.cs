@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using NexScholar.Web.Data;
 using NexScholar.Web.Middleware;
@@ -19,10 +20,22 @@ public class Program
         builder.Services.AddControllersWithViews();
         builder.Services.AddMemoryCache();
 
+        builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "NexScholar.Session";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.LoginPath = "/Profile/AccessDenied";
+                options.AccessDeniedPath = "/Profile/AccessDenied";
+            });
+        builder.Services.AddAuthorization();
+
         builder.Services.AddDbContext<NexScholarDbContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("NexScholarDb")));
 
         builder.Services.AddScoped<IHomeShowcaseService, HomeShowcaseService>();
+        builder.Services.AddScoped<IMyEventsService, MyEventsService>();
 
         var app = builder.Build();
 
@@ -53,6 +66,9 @@ public class Program
         });
 
         app.UseRouting();
+
+        app.UseAuthentication();
+        app.UseAuthorization();
 
         app.MapControllerRoute(
             name: "default",

@@ -96,26 +96,4 @@ public sealed class NavigationStubController : Controller
             }
         });
     }
-
-    [HttpGet("/Profile")]
-    public IActionResult Profile()
-    {
-        ViewData["Title"] = "Profile";
-        ViewData["ActiveTab"] = "profile";
-
-        return View("ComingSoon", new NavigationStubViewModel
-        {
-            ActiveTab = "profile",
-            Eyebrow = "Module Placeholder · Redirect Ready",
-            Title = "Profile & Account",
-            Description = "Manage participant details, security preferences, academic affiliation, and certificate history in one place.",
-            AssignedOwner = "Joshua (Profile & Account)",
-            PlannedScope = new[]
-            {
-                "Account profile overview, role indicator, and contact preferences",
-                "Password & session security controls",
-                "Quick access to earned workshop certificates and attendance history"
-            }
-        });
-    }
 }

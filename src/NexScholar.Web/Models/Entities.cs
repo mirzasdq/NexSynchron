@@ -24,6 +24,7 @@ public class User
     [Required, MaxLength(20)]
     public string Role { get; set; } = UserRoles.Participant;
 
+    public bool IsTrainer { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -40,7 +41,7 @@ public class Event
     public int EventId { get; set; }
 
     public int OrganiserId { get; set; }
-    public int TrainerId { get; set; }
+    public int? TrainerId { get; set; }
 
     [Required, MaxLength(180)]
     public string Title { get; set; } = string.Empty;
@@ -66,9 +67,13 @@ public class Event
     [Required, MaxLength(25)]
     public string Status { get; set; } = EventStatuses.Published;
 
+    [MaxLength(300)]
+    public string? ImageUrl { get; set; }
+
     public User? Organiser { get; set; }
     public User? Trainer { get; set; }
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
+    public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 }
 
 [Table("Bookings")]
@@ -88,10 +93,12 @@ public class Booking
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CheckedInAt { get; set; }
 
     public Event? Event { get; set; }
     public User? Participant { get; set; }
     public Feedback? Feedback { get; set; }
+    public Payment? Payment { get; set; }
 }
 
 [Table("Feedbacks")]
@@ -135,5 +142,30 @@ public class Notification
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public User? User { get; set; }
+    public Event? Event { get; set; }
+}
+
+[Table("Payments")]
+public class Payment
+{
+    [Key]
+    public int PaymentId { get; set; }
+
+    [Required, MaxLength(40)]
+    public string TransactionReference { get; set; } = string.Empty;
+
+    public int BookingId { get; set; }
+    public int EventId { get; set; }
+
+    [Column(TypeName = "decimal(10,2)")]
+    public decimal Amount { get; set; }
+
+    [Required, MaxLength(25)]
+    public string Status { get; set; } = PaymentStatuses.Success;
+
+    public DateTime PaidAt { get; set; } = DateTime.UtcNow;
+    public DateTime? RefundedAt { get; set; }
+
+    public Booking? Booking { get; set; }
     public Event? Event { get; set; }
 }

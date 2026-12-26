@@ -1,0 +1,125 @@
+@model ManageEventViewModel
+
+<partial name="_MyEventsSubNav" />
+
+<section class="nxs-wrap nxs-page-shell" aria-labelledby="manage-event-heading">
+    <div class="nxs-page-head">
+        <div>
+            <span class="nxs-eyebrow">Manage Event</span>
+            <h1 id="manage-event-heading" class="nxs-page-title">@Model.Event.Title</h1>
+            <p class="nxs-page-subtitle">@Model.Event.EventDateLabel &middot; @Model.Event.TimeRangeLabel &middot; @Model.Event.VenueLabel</p>
+        </div>
+
+        <div class="nxs-table-actions">
+            <a asp-controller="MyEvents" asp-action="Edit" asp-route-id="@Model.Event.EventId" class="nxs-btn nxs-btn-soft">Edit Event</a>
+            <a asp-controller="MyEvents" asp-action="Attendance" asp-route-eventId="@Model.Event.EventId" class="nxs-btn nxs-btn-primary">Scan Attendance</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="nxs-alert nxs-alert-success" role="status">
+            <span>@Model.StatusMessage</span>
+        </div>
+    }
+
+    <div class="nxs-kpi-grid">
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Seat Occupancy</span>
+            <strong class="nxs-kpi-value">@Model.Event.OccupiedSeats / @Model.Event.Capacity</strong>
+        </div>
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Waitlist Queue</span>
+            <strong class="nxs-kpi-value">@Model.Event.WaitlistedSeats</strong>
+        </div>
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Fee</span>
+            <strong class="nxs-kpi-value">@Model.Event.FeeLabel</strong>
+        </div>
+        <div class="nxs-kpi-card">
+            <span class="nxs-kpi-label">Total Received</span>
+            <strong class="nxs-kpi-value nxs-kpi-accent">RM @Model.Event.EventRevenue.ToString("N2")</strong>
+        </div>
+    </div>
+
+    <div class="nxs-soft-card nxs-mb-md">
+        <div class="nxs-manage-status-bar">
+            <div>
+                <h2 class="nxs-subcard-title">Event Status: @Model.Event.Status</h2>
+                <p class="nxs-muted-text">Quickly update registration or lifecycle status for this workshop.</p>
+            </div>
+
+            <form asp-controller="MyEvents" asp-action="UpdateStatus" asp-route-id="@Model.Event.EventId" method="post" class="nxs-table-actions">
+                @Html.AntiForgeryToken()
+                <select name="status" class="nxs-input nxs-input-compact" aria-label="Change event status">
+                    <option value="@EventStatuses.Published" selected="@(Model.Event.Status == EventStatuses.Published)">Published</option>
+                    <option value="@EventStatuses.RegistrationClosed" selected="@(Model.Event.Status == EventStatuses.RegistrationClosed)">Registration Closed</option>
+                    <option value="@EventStatuses.Completed" selected="@(Model.Event.Status == EventStatuses.Completed)">Completed</option>
+                    <option value="@EventStatuses.Draft" selected="@(Model.Event.Status == EventStatuses.Draft)">Draft</option>
+                    <option value="@EventStatuses.Cancelled" selected="@(Model.Event.Status == EventStatuses.Cancelled)">Cancelled</option>
+                </select>
+                <button type="submit" class="nxs-btn nxs-btn-soft">Update Status</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="nxs-panel-head">
+        <h2 class="nxs-card-title">Registrations &amp; Queue (@Model.Bookings.Count)</h2>
+    </div>
+
+    @if (Model.Bookings.Count == 0)
+    {
+        <div class="nxs-empty-card">
+            <h3 class="nxs-event-title">No bookings yet</h3>
+            <p class="nxs-section-subtitle">Participant bookings and queue entries will appear here once registrations arrive.</p>
+        </div>
+    }
+    else
+    {
+        <div class="nxs-table-card">
+            <div class="nxs-table-scroll">
+                <table class="nxs-table">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Participant</th>
+                            <th>Booking Status</th>
+                            <th>Payment</th>
+                            <th>Check-in Time</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model.Bookings)
+                        {
+                            <tr>
+                                <td class="nxs-td-strong" data-label="Reference">@b.BookingReference</td>
+                                <td data-label="Participant">
+                                    <div class="nxs-td-strong">@b.ParticipantName</div>
+                                    <div class="nxs-td-sub">@b.ParticipantEmail</div>
+                                </td>
+                                <td data-label="Booking Status">@b.Status</td>
+                                <td data-label="Payment">@b.PaymentSummary</td>
+                                <td data-label="Check-in Time">@(b.CheckedInAtLabel ?? "Not checked in")</td>
+                                <td data-label="Action">
+                                    @if (b.CanCheckIn)
+                                    {
+                                        <form asp-controller="MyEvents" asp-action="CheckInFromManage" asp-route-id="@Model.Event.EventId" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="bookingReference" value="@b.BookingReference" />
+                                            <button type="submit" class="nxs-btn nxs-btn-soft nxs-btn-sm">Mark Attended</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="nxs-muted-text">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>

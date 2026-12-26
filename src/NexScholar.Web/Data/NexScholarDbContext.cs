@@ -12,6 +12,7 @@ public sealed class NexScholarDbContext : DbContext
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,6 +38,7 @@ public sealed class NexScholarDbContext : DbContext
             e.HasOne(x => x.Trainer)
                 .WithMany(u => u.TrainedEvents)
                 .HasForeignKey(x => x.TrainerId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -80,6 +82,22 @@ public sealed class NexScholarDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Event)
                 .WithMany()
+                .HasForeignKey(x => x.EventId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Payment>(e =>
+        {
+            e.Property(x => x.Amount).HasPrecision(10, 2);
+            e.HasIndex(x => x.TransactionReference).IsUnique();
+            e.HasIndex(x => x.BookingId).IsUnique();
+            e.ToTable(t => t.HasCheckConstraint("CK_Payments_Amount", "[Amount] >= 0"));
+            e.HasOne(x => x.Booking)
+                .WithOne(b => b.Payment)
+                .HasForeignKey<Payment>(x => x.BookingId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Event)
+                .WithMany(ev => ev.Payments)
                 .HasForeignKey(x => x.EventId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
