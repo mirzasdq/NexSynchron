@@ -1,0 +1,365 @@
+﻿@model EventDetailsViewModel
+@{
+    var noticeText = TempData["DetailsNotice"] as string;
+    var noticeTone = (TempData["DetailsNoticeTone"] as string) ?? "info";
+
+    string BuildTagUrl(EventTagViewModel tag)
+    {
+        return Url.Action("Index", "Explore", new
+        {
+            scope = tag.ScopeParam,
+            category = tag.CategoryParam,
+            format = tag.FormatParam,
+            fee = tag.FeeParam,
+            availability = tag.AvailabilityParam
+        }) ?? "/Explore";
+    }
+}
+
+<section class="nxs-wrap nxs-details-shell" aria-labelledby="details-title">
+    <!-- Top Action Bar -->
+    <header class="nxs-details-topbar">
+        <a asp-controller="Explore" asp-action="Index" class="nxs-details-back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+            </svg>
+            <span>Back to Explore</span>
+        </a>
+
+        <div class="nxs-details-actions">
+            <button type="button" class="nxs-details-action-btn" data-details-copy-link>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
+                </svg>
+                <span data-details-copy-label>Share</span>
+            </button>
+
+            @if (Model.CanEdit)
+            {
+                <a asp-controller="Explore"
+                   asp-action="Edit"
+                   asp-route-id="@Model.EventId"
+                   class="nxs-details-action-btn is-edit">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                    <span>Edit</span>
+                </a>
+            }
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(noticeText))
+    {
+        <div class="nxs-details-notice tone-@noticeTone" role="status">
+            <span>@noticeText</span>
+        </div>
+    }
+
+    <!-- Full-Width Cover Banner + Tags + H1 + 1-Line Summary -->
+    <div class="nxs-details-intro">
+        <div class="nxs-details-banner">
+            <img src="@Model.ImageUrl"
+                 asp-append-version="true"
+                 alt="@Model.ImageAlt"
+                 class="nxs-details-banner-img"
+                 decoding="async" />
+
+            <span class="nxs-tile-status tone-@Model.AvailabilityTone">
+                <span class="nxs-tile-status-dot" aria-hidden="true"></span>
+                @Model.AvailabilityLabel
+            </span>
+        </div>
+
+        <nav class="nxs-details-tags" aria-label="Workshop tags">
+            @foreach (var tag in Model.Tags)
+            {
+                <a href="@BuildTagUrl(tag)"
+                   class="nxs-details-tag tone-@tag.Tone"
+                   title="Filter Explore by @tag.Label">
+                    @tag.Label
+                </a>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.LevelLabel))
+            {
+                <span class="nxs-details-tag tone-level">@Model.LevelLabel</span>
+            }
+        </nav>
+
+        <h1 id="details-title" class="nxs-details-title">@Model.Title</h1>
+
+        @if (!string.IsNullOrWhiteSpace(Model.SummaryLine))
+        {
+            <p class="nxs-details-summary">@Model.SummaryLine</p>
+        }
+    </div>
+
+    <!-- Main 65% / 35% Split -->
+    <div class="nxs-details-grid">
+        <!-- Left Column (~65%) -->
+        <div class="nxs-details-main">
+            <!-- About this workshop -->
+            <section class="nxs-details-section is-first" aria-labelledby="about-heading">
+                <h2 id="about-heading" class="nxs-details-section-title">About this workshop</h2>
+
+                @foreach (var paragraph in Model.AboutParagraphs)
+                {
+                    <p class="nxs-details-description">@paragraph</p>
+                }
+
+                @if (Model.KeyTakeaways.Count > 0)
+                {
+                    <ul class="nxs-details-bullets">
+                        @foreach (var item in Model.KeyTakeaways)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <!-- Tentative -->
+            <section class="nxs-details-section" aria-labelledby="agenda-heading">
+                <h2 id="agenda-heading" class="nxs-details-section-title">Tentative</h2>
+
+                <ol class="nxs-details-agenda">
+                    @foreach (var slot in Model.AgendaItems)
+                    {
+                        <li class="nxs-details-agenda-row">
+                            <span class="nxs-details-agenda-time">@slot.TimeLabel</span>
+                            <span class="nxs-details-agenda-text">@slot.Activity</span>
+                        </li>
+                    }
+                </ol>
+            </section>
+
+            <!-- What to bring / Prerequisites (shown only when provided) -->
+            @if (Model.Prerequisites.Count > 0)
+            {
+                <section class="nxs-details-section" aria-labelledby="prereq-heading">
+                    <h2 id="prereq-heading" class="nxs-details-section-title">What to bring / Prerequisites</h2>
+
+                    <ul class="nxs-details-bullets">
+                        @foreach (var item in Model.Prerequisites)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            <!-- Instructor Card (with Organizer attribution) -->
+            <section class="nxs-details-section" aria-labelledby="instructor-heading">
+                <h2 id="instructor-heading" class="nxs-details-section-title">Instructor</h2>
+
+                <div class="nxs-details-instructor-card">
+                    <span class="nxs-details-instructor-avatar @(Model.HasInstructor ? "" : "is-tba")" aria-hidden="true">
+                        @Model.InstructorInitials
+                    </span>
+
+                    <div class="nxs-details-instructor-body">
+                        <div class="nxs-details-instructor-top">
+                            <span class="nxs-details-instructor-name @(Model.HasInstructor ? "" : "is-muted")">
+                                @Model.InstructorName
+                            </span>
+                            <span class="nxs-details-instructor-org">
+                                Organized by <strong>@Model.OrganizerName</strong>
+                            </span>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.InstructorBio))
+                        {
+                            <p class="nxs-details-instructor-bio">@Model.InstructorBio</p>
+                        }
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right Sticky Summary & Registration Card (~35%) -->
+        <aside class="nxs-details-aside" aria-label="Workshop summary and registration">
+            <div class="nxs-details-card">
+                <dl class="nxs-details-specs">
+                    <div class="nxs-details-spec-row">
+                        <dt>Fee</dt>
+                        <dd class="nxs-details-spec-fee @(Model.IsFree ? "is-free" : "")">@Model.PriceLabel</dd>
+                    </div>
+
+                    <div class="nxs-details-spec-row">
+                        <dt>Date</dt>
+                        <dd>@Model.EventDateLabel</dd>
+                    </div>
+
+                    <div class="nxs-details-spec-row">
+                        <dt>Time</dt>
+                        <dd>@Model.TimeRangeLabel</dd>
+                    </div>
+
+                    <div class="nxs-details-spec-row">
+                        <dt>Venue</dt>
+                        <dd>
+                            <span>@Model.LocationDisplay</span>
+                            @if (!string.IsNullOrWhiteSpace(Model.LocationHint))
+                            {
+                                <span class="nxs-details-spec-sub">@Model.LocationHint</span>
+                            }
+                        </dd>
+                    </div>
+
+                </dl>
+
+                @{
+                    var seatMeterTone = Model.IsCompleted || Model.IsClosed
+                        ? "is-closed"
+                        : Model.IsFull
+                            ? "is-full"
+                            : Model.IsLowAvailability
+                                ? "is-low"
+                                : "is-open";
+                }
+                <div class="nxs-details-spec-row is-meter">
+                    <dt>Availability</dt>
+                    <dd>
+                        <div class="nxs-details-seat-meter @seatMeterTone"
+                             title="@Model.OccupancyPercentLabel">
+                            <progress class="nxs-details-seat-progress"
+                                      value="@Math.Min(Model.OccupiedSeats, Model.Capacity)"
+                                      max="@Math.Max(1, Model.Capacity)"
+                                      aria-label="Seat availability: @Model.SeatsSummaryLabel, @Model.OccupancyPercentLabel">
+                                @Model.OccupancyPercent%
+                            </progress>
+                            <span class="nxs-details-seat-meter-text" aria-hidden="true">
+                                @Model.SeatsSummaryLabel
+                            </span>
+                        </div>
+                    </dd>
+                </div>
+            </dl>
+
+            @if (Model.CanRegister)
+            {
+                <form asp-controller="Explore"
+                      asp-action="Register"
+                      asp-route-id="@Model.EventId"
+                      method="post"
+                      class="nxs-details-cta-form"
+                      data-registration-flow="@Model.RegistrationFlow">
+                    <button type="submit" class="nxs-details-cta-btn tone-@Model.RegisterButtonTone">
+                        @Model.RegisterButtonLabel
+                    </button>
+                </form>
+            }
+            else
+            {
+                <button type="button" class="nxs-details-cta-btn tone-disabled" disabled>
+                    @Model.RegisterButtonLabel
+                </button>
+            }
+
+            @if (Model.RegistrationFlow is "queue" or "queue-payment")
+            {
+                <p class="nxs-details-queue-note">
+                    @if (!Model.IsFree)
+                    {
+                        <text>Workshop is full — payment of <strong>@Model.PriceLabel</strong> is still required to enter the queue at <strong>#@Model.NextQueuePosition</strong>.</text>
+                    }
+                    else
+                    {
+                        <text>Workshop is full — you’ll enter the queue at <strong>#@Model.NextQueuePosition</strong> and be notified if a seat opens.</text>
+                    }
+                </p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.RegisterHelperNote))
+            {
+                <p class="nxs-details-helper-note">@Model.RegisterHelperNote</p>
+            }
+        </div>
+    </aside>
+</div>
+
+    <!-- Compact Related Workshops Strip -->
+    @if (Model.RelatedEvents.Count > 0)
+    {
+        <section class="nxs-details-related" aria-labelledby="related-heading">
+        <div class="nxs-details-related-head">
+            <h2 id="related-heading" class="nxs-details-section-title">More upcoming workshops</h2>
+            <a asp-controller="Explore"
+               asp-action="Index"
+               class="nxs-details-view-all">
+                View all
+            </a>
+        </div>
+
+            <div class="nxs-tile-grid">
+                @foreach (var ev in Model.RelatedEvents)
+                {
+                    <article class="nxs-tile">
+                        <div class="nxs-tile-media">
+                            <img src="@ev.ImageUrl"
+                                 asp-append-version="true"
+                                 alt="@ev.ImageAlt"
+                                 class="nxs-tile-img"
+                                 loading="lazy"
+                                 decoding="async" />
+
+                            <span class="nxs-tile-status tone-@ev.AvailabilityTone">
+                                <span class="nxs-tile-status-dot" aria-hidden="true"></span>
+                                @ev.AvailabilityLabel
+                            </span>
+                        </div>
+
+                        <div class="nxs-tile-body">
+                            <h3 class="nxs-tile-title" title="@ev.Title">
+                                <a asp-controller="Explore"
+                                   asp-action="Details"
+                                   asp-route-id="@ev.EventId"
+                                   class="nxs-tile-link">
+                                    @ev.Title
+                                </a>
+                            </h3>
+                            <p class="nxs-tile-sub">@ev.EventDateLabel · @ev.FormatLabel</p>
+
+                            <div class="nxs-tile-metrics">
+                                <div class="nxs-tile-metric">
+                                    <span class="nxs-tile-metric-label">Capacity</span>
+                                    <span class="nxs-tile-metric-val @(ev.IsFull && !ev.IsClosed ? "is-warn-text" : "")">
+                                        @ev.CapacitySummaryLabel
+                                    </span>
+                                    <progress class="nxs-tile-progress @(ev.IsFull && !ev.IsClosed ? "is-full" : "")"
+                                              value="@Math.Min(ev.OccupiedSeats, ev.Capacity)"
+                                              max="@Math.Max(1, ev.Capacity)"
+                                              aria-label="@ev.OccupiedSeats of @ev.Capacity seats booked">
+                                        @ev.OccupancyPercent%
+                                    </progress>
+                                </div>
+
+                                <div class="nxs-tile-metric nxs-tile-metric-price">
+                                    <span class="nxs-tile-metric-label">Fee</span>
+                                    <span class="nxs-tile-metric-val @(ev.IsFree ? "is-free-text" : "")">
+                                        @ev.PriceLabel
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="nxs-tile-footer">
+                                <span class="nxs-tile-avatar" aria-hidden="true">@ev.TrainerInitials</span>
+                                <span class="nxs-tile-trainer-name">@ev.TrainerName</span>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/event-details.js" asp-append-version="true" defer></script>
+}
