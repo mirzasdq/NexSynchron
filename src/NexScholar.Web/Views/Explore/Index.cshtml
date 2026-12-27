@@ -258,7 +258,7 @@
                            name="q"
                            value="@Model.SearchQuery"
                            class="nxs-explore-search-input"
-                           placeholder="Search by title, topic, trainer, or venue..."
+                           placeholder="Search here..."
                            autocomplete="off"
                            data-explore-search />
                 </div>
@@ -307,7 +307,14 @@
                                 </div>
 
                                 <div class="nxs-tile-body">
-                                    <h2 class="nxs-tile-title" title="@ev.Title">@ev.Title</h2>
+                                    <h2 class="nxs-tile-title" title="@ev.Title">
+                                        <a asp-controller="Explore"
+                                           asp-action="Details"
+                                           asp-route-id="@ev.EventId"
+                                           class="nxs-tile-link">
+                                            @ev.Title
+                                        </a>
+                                    </h2>
                                     <p class="nxs-tile-sub">@ev.EventDateLabel · @ev.FormatLabel</p>
 
                                     <div class="nxs-tile-metrics">

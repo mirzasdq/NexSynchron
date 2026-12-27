@@ -3588,6 +3588,694 @@ body {
     }
 }
 
+/* ==========================================================================
+   Event Details Page (/Explore/Details/{id}) — Wireframe 65 / 35 Layout
+   ========================================================================== */
+.nxs-details-shell {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding-top: 20px;
+    padding-bottom: 64px;
+}
+
+    .nxs-details-shell button,
+    .nxs-details-shell input,
+    .nxs-details-shell a {
+        font-family: inherit;
+    }
+
+/* Top action bar: ← Back to Explore | [Share] [Edit] */
+.nxs-details-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--nxs-line, #e2e8f0);
+}
+
+.nxs-details-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--nxs-navy, #0f1b4d);
+    text-decoration: none;
+    transition: color 0.15s ease, transform 0.15s ease;
+}
+
+    .nxs-details-back:hover {
+        color: var(--nxs-brand, #2f46d9);
+        transform: translateX(-2px);
+    }
+
+.nxs-details-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nxs-details-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--nxs-line, #e2e8f0);
+    background: var(--nxs-surface-pure, #ffffff);
+    color: var(--nxs-navy, #0f1b4d);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+    .nxs-details-action-btn:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+    }
+
+    .nxs-details-action-btn.is-copied {
+        border-color: #86efac;
+        background: #f0fdf4;
+        color: #166534;
+    }
+
+    .nxs-details-action-btn.is-edit {
+        border-color: #c7d2fe;
+        background: #eef2ff;
+        color: var(--nxs-brand, #2f46d9);
+    }
+
+        .nxs-details-action-btn.is-edit:hover {
+            background: #e0e7ff;
+            border-color: #a5b4fc;
+        }
+
+/* Status notice banner */
+.nxs-details-notice {
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--nxs-line, #e2e8f0);
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+    .nxs-details-notice.tone-info {
+        background: #eef2ff;
+        border-color: #c7d2fe;
+        color: var(--nxs-navy, #0f1b4d);
+    }
+
+    .nxs-details-notice.tone-warn {
+        background: #fffbeb;
+        border-color: #fde68a;
+        color: #92400e;
+    }
+
+/* Full-width Banner + Tags + H1 + 1-line Summary */
+.nxs-details-intro {
+    padding-bottom: 28px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--nxs-line, #e2e8f0);
+}
+
+.nxs-details-banner {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 21 / 9;
+    max-height: 360px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #eef2ff;
+    border: 1px solid var(--nxs-line, #e2e8f0);
+    margin-bottom: 20px;
+}
+
+.nxs-details-banner-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.nxs-details-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.nxs-details-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+a.nxs-details-tag:hover {
+    transform: translateY(-1px);
+    filter: brightness(0.96);
+}
+
+.nxs-details-tag.tone-category {
+    background: #eef2ff;
+    border-color: #dbe4ff;
+    color: var(--nxs-brand, #2f46d9);
+}
+
+.nxs-details-tag.tone-level,
+.nxs-details-tag.tone-neutral {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: var(--nxs-navy, #0f1b4d);
+}
+
+.nxs-details-tag.tone-free {
+    background: #dcfce7;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+.nxs-details-tag.tone-paid {
+    background: #e0e7ff;
+    border-color: #c7d2fe;
+    color: #3730a3;
+}
+
+.nxs-details-title {
+    margin: 0;
+    font-size: 2.125rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    color: var(--nxs-navy, #0f1b4d);
+}
+
+.nxs-details-summary {
+    margin: 10px 0 0;
+    max-width: 72ch;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--nxs-muted, #475569);
+}
+
+/* Two-Column Workspace: ~65% Left | ~35% Right Sticky Card */
+.nxs-details-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 65fr) minmax(300px, 35fr);
+    align-items: start;
+    gap: 36px;
+}
+
+.nxs-details-main {
+    min-width: 0;
+}
+
+.nxs-details-section {
+    padding-top: 28px;
+    margin-top: 28px;
+    border-top: 1px solid var(--nxs-line, #e2e8f0);
+}
+
+    .nxs-details-section.is-first {
+        padding-top: 0;
+        margin-top: 0;
+        border-top: 0;
+    }
+
+.nxs-details-section-title {
+    margin: 0 0 14px;
+    font-size: 1.125rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: var(--nxs-navy, #0f1b4d);
+}
+
+.nxs-details-description {
+    margin: 0 0 12px;
+    font-size: 0.94rem;
+    line-height: 1.7;
+    color: #334155;
+    overflow-wrap: anywhere;
+}
+
+    .nxs-details-description:last-child {
+        margin-bottom: 0;
+    }
+
+.nxs-details-bullets {
+    margin: 12px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+    font-size: 0.93rem;
+    line-height: 1.6;
+    color: #334155;
+}
+
+    .nxs-details-bullets li::marker {
+        color: var(--nxs-brand, #2f46d9);
+    }
+
+/* Schedule / Agenda rows */
+.nxs-details-agenda {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--nxs-line, #e2e8f0);
+    border-radius: 14px;
+    background: var(--nxs-surface-pure, #ffffff);
+    overflow: hidden;
+}
+
+.nxs-details-agenda-row {
+    display: grid;
+    grid-template-columns: 165px minmax(0, 1fr);
+    gap: 12px 20px;
+    padding: 13px 18px;
+    align-items: baseline;
+    font-size: 0.9rem;
+    border-top: 1px solid var(--nxs-line, #e2e8f0);
+}
+
+    .nxs-details-agenda-row:first-child {
+        border-top: 0;
+    }
+
+.nxs-details-agenda-time {
+    font-weight: 700;
+    color: var(--nxs-brand, #2f46d9);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.nxs-details-agenda-text {
+    color: var(--nxs-navy, #0f1b4d);
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+/* Instructor Card (with Organizer attribution) */
+.nxs-details-instructor-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--nxs-surface-pure, #ffffff);
+    border: 1px solid var(--nxs-line, #e2e8f0);
+}
+
+.nxs-details-instructor-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #eef2ff;
+    color: var(--nxs-brand, #2f46d9);
+    font-size: 0.92rem;
+    font-weight: 800;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+    .nxs-details-instructor-avatar.is-tba {
+        background: #f1f5f9;
+        color: var(--nxs-muted, #64748b);
+    }
+
+.nxs-details-instructor-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.nxs-details-instructor-top {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.nxs-details-instructor-name {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--nxs-navy, #0f1b4d);
+}
+
+    .nxs-details-instructor-name.is-muted {
+        color: var(--nxs-muted, #64748b);
+        font-weight: 600;
+    }
+
+.nxs-details-instructor-org {
+    font-size: 0.8rem;
+    color: var(--nxs-muted, #64748b);
+}
+
+    .nxs-details-instructor-org strong {
+        color: #334155;
+        font-weight: 700;
+    }
+
+.nxs-details-instructor-bio {
+    margin: 8px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: #475569;
+}
+
+/* Right Sticky Card (~35%) */
+.nxs-details-aside {
+    position: sticky;
+    top: 84px;
+}
+
+.nxs-details-card {
+    background: var(--nxs-surface-pure, #ffffff);
+    border: 1px solid var(--nxs-line, #e2e8f0);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(15, 27, 77, 0.06);
+}
+
+    .nxs-details-card .nxs-details-specs {
+        margin: 0 0 22px;
+        padding-bottom: 22px;
+        display: grid;
+        gap: 15px;
+        border-bottom: 1px solid var(--nxs-line, #e2e8f0);
+    }
+
+.nxs-details-spec-row.is-meter {
+    align-items: center;
+    margin-top: 2px;
+}
+
+.nxs-details-spec-row {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+    font-size: 0.88rem;
+    line-height: 1.4;
+}
+
+    .nxs-details-spec-row.is-meter {
+        align-items: center;
+    }
+
+    .nxs-details-spec-row dt {
+        color: var(--nxs-muted, #64748b);
+        font-weight: 600;
+    }
+
+    .nxs-details-spec-row dd {
+        margin: 0;
+        color: var(--nxs-navy, #0f1b4d);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+        .nxs-details-spec-row dd.is-warn {
+            color: #b45309;
+        }
+
+.nxs-details-spec-fee {
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+    .nxs-details-spec-fee.is-free {
+        color: #15803d;
+    }
+
+.nxs-details-spec-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--nxs-muted, #64748b);
+}
+
+/* Unified Seats + Progress Bar */
+.nxs-details-seat-meter {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    margin: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--nxs-line, #e2e8f0);
+    background: #f8fafc;
+}
+
+.nxs-details-seat-progress {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    pointer-events: none;
+}
+
+    .nxs-details-seat-progress::-webkit-progress-bar {
+        background: transparent;
+    }
+
+    /* Keep ::-webkit and ::-moz pseudo-elements in separate rules */
+    .nxs-details-seat-progress::-webkit-progress-value {
+        background: rgba(47, 70, 217, 0.14);
+        transition: width 0.25s ease;
+    }
+
+    .nxs-details-seat-progress::-moz-progress-bar {
+        background: rgba(47, 70, 217, 0.14);
+    }
+
+.nxs-details-seat-meter-text {
+    position: relative;
+    z-index: 1;
+    padding: 0 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--nxs-navy, #0f1b4d);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Low availability (<= 5 seats left) */
+.nxs-details-seat-meter.is-low {
+    border-color: #fde68a;
+    background: #fffbeb;
+}
+
+    .nxs-details-seat-meter.is-low .nxs-details-seat-progress::-webkit-progress-value {
+        background: rgba(217, 119, 6, 0.16);
+    }
+
+    .nxs-details-seat-meter.is-low .nxs-details-seat-progress::-moz-progress-bar {
+        background: rgba(217, 119, 6, 0.16);
+    }
+
+    .nxs-details-seat-meter.is-low .nxs-details-seat-meter-text {
+        color: #92400e;
+    }
+
+/* Full (Waitlist) */
+.nxs-details-seat-meter.is-full {
+    border-color: #fcd34d;
+    background: #fffbeb;
+}
+
+    .nxs-details-seat-meter.is-full .nxs-details-seat-progress::-webkit-progress-value {
+        background: rgba(217, 119, 6, 0.22);
+    }
+
+    .nxs-details-seat-meter.is-full .nxs-details-seat-progress::-moz-progress-bar {
+        background: rgba(217, 119, 6, 0.22);
+    }
+
+    .nxs-details-seat-meter.is-full .nxs-details-seat-meter-text {
+        color: #92400e;
+    }
+
+/* Closed / Completed */
+.nxs-details-seat-meter.is-closed {
+    border-color: var(--nxs-line, #e2e8f0);
+    background: #f1f5f9;
+}
+
+    .nxs-details-seat-meter.is-closed .nxs-details-seat-progress::-webkit-progress-value {
+        background: rgba(100, 116, 139, 0.16);
+    }
+
+    .nxs-details-seat-meter.is-closed .nxs-details-seat-progress::-moz-progress-bar {
+        background: rgba(100, 116, 139, 0.16);
+    }
+
+    .nxs-details-seat-meter.is-closed .nxs-details-seat-meter-text {
+        color: #475569;
+    }
+
+.nxs-details-cta-form {
+    margin: 0;
+}
+
+.nxs-details-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 48px;
+    padding: 0 18px;
+    border-radius: 12px;
+    border: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+    .nxs-details-cta-btn.tone-primary {
+        background: var(--nxs-brand, #2f46d9);
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(47, 70, 217, 0.22);
+    }
+
+        .nxs-details-cta-btn.tone-primary:hover {
+            filter: brightness(1.05);
+            box-shadow: 0 8px 22px rgba(47, 70, 217, 0.28);
+            transform: translateY(-1px);
+        }
+
+    .nxs-details-cta-btn.tone-waitlist {
+        background: #d97706;
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(217, 119, 6, 0.22);
+    }
+
+        .nxs-details-cta-btn.tone-waitlist:hover {
+            filter: brightness(1.05);
+            box-shadow: 0 8px 22px rgba(217, 119, 6, 0.28);
+            transform: translateY(-1px);
+        }
+
+    .nxs-details-cta-btn.tone-disabled {
+        background: #e2e8f0;
+        color: #64748b;
+        cursor: not-allowed;
+    }
+
+.nxs-details-helper-note {
+    margin: 14px 0 0;
+    padding: 0 4px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--nxs-muted, #64748b);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Related Workshops Strip */
+.nxs-details-related {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--nxs-line, #e2e8f0);
+}
+
+.nxs-details-related-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+    .nxs-details-related-head .nxs-details-section-title {
+        margin: 0;
+    }
+
+.nxs-details-view-all {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--nxs-brand, #2f46d9);
+}
+
+    .nxs-details-view-all:hover {
+        text-decoration: underline;
+    }
+
+/* Strict-CSP helper used by event-details.js fallback copy */
+.nxs-copy-helper {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 960px) {
+    .nxs-details-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+    }
+
+    .nxs-details-aside {
+        position: static;
+        order: -1;
+    }
+
+    .nxs-details-banner {
+        aspect-ratio: 16 / 9;
+    }
+}
+
+@media (max-width: 640px) {
+    .nxs-details-title {
+        font-size: 1.65rem;
+    }
+
+    .nxs-details-agenda-row {
+        display: grid;
+        grid-template-columns: 185px minmax(0, 1fr);
+        gap: 12px 20px;
+    }
+    
+    .nxs-details-spec-row {
+        grid-template-columns: 86px minmax(0, 1fr);
+    } 
+}
+
 /* Accessibility: Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
     *,
@@ -3599,3 +4287,102 @@ body {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ==========================================================================
+   Spacing Fix: Venue -> Availability -> Register button -> Closes note
+   ========================================================================== */
+.nxs-details-card .nxs-details-specs {
+    margin: 0;
+    padding: 0;
+    border-bottom: 0;
+    display: grid;
+    gap: 14px;
+}
+
+.nxs-details-card .nxs-details-spec-row {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+    margin: 0;
+}
+
+    .nxs-details-card .nxs-details-spec-row.is-meter {
+        align-items: center;
+        margin: 0;
+    }
+
+.nxs-details-card .nxs-details-seat-meter {
+    box-sizing: border-box;
+    height: 30px;
+    margin: 0;
+}
+
+/* Inside <dl>: 14px grid gap + 4px = 18px above the bar */
+.nxs-details-card .nxs-details-specs .nxs-details-spec-row.is-meter {
+    margin-top: 4px;
+}
+
+/* Outside </dl>: 18px gap right after Venue */
+.nxs-details-card .nxs-details-specs + .nxs-details-spec-row.is-meter,
+.nxs-details-card .nxs-details-specs + .nxs-details-seat-meter {
+    margin-top: 18px;
+}
+
+/* 24px clean gap between Availability bar and Register for seat */
+.nxs-details-card .nxs-details-cta-form {
+    display: block;
+    width: 100%;
+    margin: 24px 0 0;
+    padding: 0;
+}
+
+.nxs-details-card .nxs-details-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 46px;
+    margin: 0;
+}
+
+/* Also covers disabled buttons rendered without a <form> wrapper */
+.nxs-details-card > .nxs-details-cta-btn {
+    margin-top: 24px;
+}
+
+/* 14px clean gap between Register for seat and Closes... */
+.nxs-details-card .nxs-details-helper-note {
+    display: block;
+    margin: 14px 0 0;
+    padding: 0;
+    text-align: center;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--nxs-muted, #64748b);
+}
+
+/* Queue placeholder notice banner & sticky-card callout */
+.nxs-details-notice.tone-queue {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+.nxs-details-card .nxs-details-queue-note {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: center;
+}
+
+    .nxs-details-card .nxs-details-queue-note strong {
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
