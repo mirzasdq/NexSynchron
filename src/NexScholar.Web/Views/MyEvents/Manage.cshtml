@@ -24,19 +24,19 @@
     }
 
     <div class="nxs-kpi-grid">
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-blue">
             <span class="nxs-kpi-label">Seat Occupancy</span>
             <strong class="nxs-kpi-value">@Model.Event.OccupiedSeats / @Model.Event.Capacity</strong>
         </div>
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-amber">
             <span class="nxs-kpi-label">Waitlist Queue</span>
             <strong class="nxs-kpi-value">@Model.Event.WaitlistedSeats</strong>
         </div>
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-purple">
             <span class="nxs-kpi-label">Fee</span>
             <strong class="nxs-kpi-value">@Model.Event.FeeLabel</strong>
         </div>
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-green">
             <span class="nxs-kpi-label">Total Received</span>
             <strong class="nxs-kpi-value nxs-kpi-accent">RM @Model.Event.EventRevenue.ToString("N2")</strong>
         </div>

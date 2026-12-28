@@ -27,27 +27,27 @@
     }
 
     <div class="nxs-kpi-grid" aria-label="Registration and payment summary">
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-blue">
             <span class="nxs-kpi-label">Confirmed Bookings</span>
             <strong class="nxs-kpi-value">@Model.Summary.ConfirmedBookingsCount</strong>
         </div>
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-amber">
             <span class="nxs-kpi-label">Seats on Hold</span>
             <strong class="nxs-kpi-value">@Model.Summary.SeatsOnHoldCount</strong>
         </div>
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-purple">
             <span class="nxs-kpi-label">Waitlist Queue</span>
             <strong class="nxs-kpi-value">@Model.Summary.WaitlistCount</strong>
         </div>
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-green">
             <span class="nxs-kpi-label">Total Received</span>
             <strong class="nxs-kpi-value">RM @Model.Summary.TotalReceived.ToString("N2")</strong>
         </div>
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-orange">
             <span class="nxs-kpi-label">Total Refunded</span>
             <strong class="nxs-kpi-value">RM @Model.Summary.TotalRefunded.ToString("N2")</strong>
         </div>
-        <div class="nxs-kpi-card">
+        <div class="nxs-kpi-card nxs-kpi-cyan">
             <span class="nxs-kpi-label">Net Revenue</span>
             <strong class="nxs-kpi-value nxs-kpi-accent">RM @Model.Summary.NetRevenue.ToString("N2")</strong>
         </div>
