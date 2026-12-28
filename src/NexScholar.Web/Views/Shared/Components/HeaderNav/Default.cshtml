@@ -1,6 +1,7 @@
 @model HeaderNavViewModel
 @{
     bool IsActive(string tab) => string.Equals(Model.ActiveTab, tab, StringComparison.OrdinalIgnoreCase);
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 <header class="nxs-header">
     <div class="nxs-wrap">
@@ -70,22 +71,35 @@
             </nav>
 
             <div class="nxs-header-right">
-                <a href="/Profile" class="nxs-profile-tab @(IsActive("profile") ? "is-active" : "")" aria-current="@(IsActive("profile") ? "page" : null)">
-                    <span class="nxs-profile-avatar" aria-hidden="true">
-                        @if (!string.IsNullOrEmpty(Model.Initials))
-                        {
-                            @Model.Initials
-                        }
-                        else
-                        {
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="8" r="5" />
-                                <path d="M20 21a8 8 0 0 0-16 0" />
-                            </svg>
-                        }
-                    </span>
-                    <span class="nxs-profile-label">Profile</span>
-                </a>
+                @if (isAuthenticated)
+                {
+                    <a href="/Profile" class="nxs-profile-tab @(IsActive("profile") ? "is-active" : "")" aria-current="@(IsActive("profile") ? "page" : null)">
+                        <span class="nxs-profile-avatar" aria-hidden="true">
+                            @if (!string.IsNullOrEmpty(Model.Initials))
+                            {
+                                @Model.Initials
+                            }
+                            else
+                            {
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="8" r="5" />
+                                    <path d="M20 21a8 8 0 0 0-16 0" />
+                                </svg>
+                            }
+                        </span>
+                        <span class="nxs-profile-label">Profile</span>
+                    </a>
+
+                    <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;margin:0;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="nxs-btn nxs-btn-soft">Log out</button>
+                    </form>
+                }
+                else
+                {
+                    <a href="/login" class="nxs-btn nxs-btn-soft">Log in</a>
+                    <a href="/register" class="nxs-btn nxs-btn-primary">Register</a>
+                }
             </div>
         </div>
     </div>
@@ -153,13 +167,25 @@
         </a>
     }
 
-    <a href="/Profile" class="nxs-bottom-tab @(IsActive("profile") ? "is-active" : "")" aria-current="@(IsActive("profile") ? "page" : null)">
-        <span class="nxs-bottom-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="8" r="5" />
-                <path d="M20 21a8 8 0 0 0-16 0" />
-            </svg>
-        </span>
-        <span class="nxs-bottom-label">Profile</span>
-    </a>
+    @if (isAuthenticated)
+    {
+        <a href="/Profile" class="nxs-bottom-tab @(IsActive("profile") ? "is-active" : "")" aria-current="@(IsActive("profile") ? "page" : null)">
+            <span class="nxs-bottom-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="5" />
+                    <path d="M20 21a8 8 0 0 0-16 0" />
+                </svg>
+            </span>
+            <span class="nxs-bottom-label">Profile</span>
+        </a>
+    }
+    else
+    {
+        <a href="/login" class="nxs-bottom-tab">
+            <span class="nxs-bottom-label">Log in</span>
+        </a>
+        <a href="/register" class="nxs-bottom-tab">
+            <span class="nxs-bottom-label">Register</span>
+        </a>
+    }
 </nav>

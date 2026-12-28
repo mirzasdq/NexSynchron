@@ -26,7 +26,7 @@ public class Program
                 options.Cookie.Name = "NexScholar.Session";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Lax;
-                options.LoginPath = "/Profile/AccessDenied";
+                options.LoginPath = "/Login";
                 options.AccessDeniedPath = "/Profile/AccessDenied";
             });
         builder.Services.AddAuthorization();
@@ -72,6 +72,20 @@ public class Program
 
         app.UseAuthentication();
         app.UseAuthorization();
+
+        app.MapControllerRoute(
+            name: "login",
+            pattern: "login",
+            defaults: new { controller = "Account", action = "Login" });
+
+        app.MapControllerRoute(
+            name: "register",
+            pattern: "register",
+            defaults: new { controller = "Account", action = "Register" });
+
+        app.MapControllerRoute(
+            name: "default",
+            pattern: "{controller=Home}/{action=Index}/{id?}");
 
         app.MapControllerRoute(
             name: "default",
