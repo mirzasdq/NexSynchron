@@ -17,7 +17,21 @@ public static class DatabaseSeeder
         }
 
         await SeedMissingPaymentsAndCheckInsAsync(db);
+
+        await SeedTestAccountsAsync(db);
     }
+    private static async Task SeedTestAccountsAsync(NexScholarDbContext db)
+    {
+        static string HashPassword(string password)
+        {
+            var salt = RandomNumberGenerator.GetBytes(16);
+            var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, 100_000, HashAlgorithmName.SHA256, 32);
+            return $"PBKDF2$100000${Convert.ToBase64String(salt)}${Convert.ToBase64String(key)}";
+        }
+
+        await db.SaveChangesAsync();
+    }
+    
 
     private static async Task EnsureSchemaUpToDateAsync(NexScholarDbContext db)
     {

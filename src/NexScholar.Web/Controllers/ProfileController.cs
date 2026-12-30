@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NexScholar.Web.Data;
@@ -10,6 +11,7 @@ using NexScholar.Web.ViewModels;
 
 namespace NexScholar.Web.Controllers;
 
+[Authorize]
 public sealed class ProfileController : Controller
 {
     private readonly NexScholarDbContext _db;
@@ -26,6 +28,12 @@ public sealed class ProfileController : Controller
         ViewData["ActiveTab"] = "profile";
 
         var vm = await BuildProfileViewModelAsync(TempData["ProfileMessage"] as string, ct);
+        if (vm is null)
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Login", "Account");
+        }
+
         return View(vm);
     }
 
@@ -40,40 +48,37 @@ public sealed class ProfileController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        User? targetUser;
-        bool isTrainerLabel = false;
-
-        if (normalized == "organiser")
+        var currentUser = await ResolveCurrentUserEntityAsync(trackChanges: true, ct);
+        if (currentUser is null)
         {
-            targetUser = await _db.Users
-                .AsNoTracking()
-                .Where(u => u.Role == UserRoles.Organiser && u.IsActive)
-                .OrderBy(u => u.UserId)
-                .FirstOrDefaultAsync(ct);
-        }
-        else
-        {
-            targetUser = await _db.Users
-                .AsNoTracking()
-                .Where(u => u.Role == UserRoles.Participant && u.IsActive)
-                .OrderBy(u => u.UserId)
-                .FirstOrDefaultAsync(ct);
-            isTrainerLabel = normalized == "trainer";
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Login", "Account");
         }
 
-        if (targetUser is null)
+        switch (normalized)
         {
-            TempData["ProfileMessage"] = "No seeded account found for the selected category.";
-            return RedirectToAction(nameof(Index));
+            case "organiser":
+                currentUser.Role = UserRoles.Organiser;
+                currentUser.IsTrainer = false;
+                break;
+            case "trainer":
+                currentUser.Role = UserRoles.Participant;
+                currentUser.IsTrainer = true;
+                break;
+            default:
+                currentUser.Role = UserRoles.Participant;
+                currentUser.IsTrainer = false;
+                break;
         }
 
-        await SignInUserAsync(targetUser, isTrainerLabel);
+        await _db.SaveChangesAsync(ct);
+        await SignInUserAsync(currentUser);
 
         TempData["ProfileMessage"] = normalized switch
         {
-            "organiser" => $"Switched active profile to Organiser ({targetUser.FullName}). My Events is now available in the navigation bar.",
-            "trainer" => $"Switched active profile to Participant with Trainer label ({targetUser.FullName}).",
-            _ => $"Switched active profile to Participant ({targetUser.FullName})."
+            "organiser" => $"Account category updated to Organiser for {currentUser.FullName}. My Events is now available in the navigation bar.",
+            "trainer" => $"Account category updated to Participant with Trainer label for {currentUser.FullName}.",
+            _ => $"Account category updated to Participant for {currentUser.FullName}."
         };
 
         return RedirectToAction(nameof(Index));
@@ -89,13 +94,19 @@ public sealed class ProfileController : Controller
         var currentUser = await ResolveCurrentUserEntityAsync(trackChanges: true, ct);
         if (currentUser is null)
         {
-            TempData["ProfileMessage"] = "Profile record could not be found.";
-            return RedirectToAction(nameof(Index));
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Login", "Account");
         }
 
         if (!ModelState.IsValid)
         {
             var invalidVm = await BuildProfileViewModelAsync(null, ct);
+            if (invalidVm is null)
+            {
+                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return RedirectToAction("Login", "Account");
+            }
+
             invalidVm = new ProfileIndexViewModel
             {
                 UserId = invalidVm.UserId,
@@ -119,18 +130,13 @@ public sealed class ProfileController : Controller
         currentUser.PhoneNumber = string.IsNullOrWhiteSpace(input.PhoneNumber) ? null : input.PhoneNumber.Trim();
         await _db.SaveChangesAsync(ct);
 
-        bool isTrainer = currentUser.IsTrainer ||
-                         string.Equals(User.FindFirstValue(CustomClaimTypes.IsTrainer), "true", StringComparison.OrdinalIgnoreCase);
-
-        if (User.Identity?.IsAuthenticated == true)
-        {
-            await SignInUserAsync(currentUser, isTrainer);
-        }
+        await SignInUserAsync(currentUser);
 
         TempData["ProfileMessage"] = "Profile details updated.";
         return RedirectToAction(nameof(Index));
     }
 
+    [AllowAnonymous]
     [HttpGet("/Profile/AccessDenied")]
     public IActionResult AccessDenied()
     {
@@ -140,15 +146,19 @@ public sealed class ProfileController : Controller
         return View();
     }
 
-    private async Task SignInUserAsync(User user, bool isTrainerLabel)
+    private async Task SignInUserAsync(User user)
     {
+        var existingAuth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        bool isPersistent = existingAuth.Properties?.IsPersistent ?? false;
+        DateTimeOffset? expiresUtc = existingAuth.Properties?.ExpiresUtc ?? DateTimeOffset.UtcNow.AddDays(7);
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
             new(ClaimTypes.Name, user.FullName),
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, user.Role),
-            new(CustomClaimTypes.IsTrainer, (user.IsTrainer || isTrainerLabel) ? "true" : "false")
+            new(CustomClaimTypes.IsTrainer, user.IsTrainer ? "true" : "false")
         };
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -159,40 +169,29 @@ public sealed class ProfileController : Controller
             principal,
             new AuthenticationProperties
             {
-                IsPersistent = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7)
+                IsPersistent = isPersistent,
+                ExpiresUtc = expiresUtc
             });
     }
 
     private async Task<User?> ResolveCurrentUserEntityAsync(bool trackChanges, CancellationToken ct)
     {
         var rawId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (int.TryParse(rawId, out var userId) && userId > 0)
-        {
-            var query = trackChanges ? _db.Users : _db.Users.AsNoTracking();
-            var match = await query.FirstOrDefaultAsync(u => u.UserId == userId, ct);
-            if (match is not null)
-                return match;
-        }
+        if (!int.TryParse(rawId, out var userId) || userId <= 0)
+            return null;
 
-        var fallbackQuery = trackChanges ? _db.Users : _db.Users.AsNoTracking();
-        return await fallbackQuery
-            .Where(u => u.Role == UserRoles.Participant && u.IsActive)
-            .OrderBy(u => u.UserId)
-            .FirstOrDefaultAsync(ct);
+        var query = trackChanges ? _db.Users : _db.Users.AsNoTracking();
+        return await query.FirstOrDefaultAsync(u => u.UserId == userId && u.IsActive, ct);
     }
 
-    private async Task<ProfileIndexViewModel> BuildProfileViewModelAsync(string? statusMessage, CancellationToken ct)
+    private async Task<ProfileIndexViewModel?> BuildProfileViewModelAsync(string? statusMessage, CancellationToken ct)
     {
         var user = await ResolveCurrentUserEntityAsync(trackChanges: false, ct);
         if (user is null)
-        {
-            return new ProfileIndexViewModel { StatusMessage = statusMessage };
-        }
+            return null;
 
         bool isOrganiser = string.Equals(user.Role, UserRoles.Organiser, StringComparison.OrdinalIgnoreCase);
-        bool isTrainer = !isOrganiser && (user.IsTrainer ||
-            string.Equals(User.FindFirstValue(CustomClaimTypes.IsTrainer), "true", StringComparison.OrdinalIgnoreCase));
+        bool isTrainer = !isOrganiser && user.IsTrainer;
 
         string activeMode = isOrganiser ? "organiser" : (isTrainer ? "trainer" : "participant");
 

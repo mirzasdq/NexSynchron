@@ -1,0 +1,66 @@
+﻿@model NexScholar.Web.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Log In";
+}
+
+<section class="ns-auth-page" aria-labelledby="loginTitle">
+    <div class="nxs-wrap">
+        <div class="ns-auth-shell">
+            <div class="ns-auth-card">
+                <span class="nxs-eyebrow">Account Access</span>
+
+                <div class="ns-auth-head">
+                    <h1 id="loginTitle" class="ns-auth-title">Log in to NexScholar</h1>
+                    <p class="ns-auth-subtitle">Access your workshop bookings, notifications, and researcher profile.</p>
+                </div>
+
+                <form asp-controller="Account" asp-action="Login" method="post" class="ns-auth-form" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div asp-validation-summary="ModelOnly" class="ns-validation-summary" role="alert"></div>
+
+                    <div class="nxs-field">
+                        <label asp-for="Email" class="nxs-label">Email Address</label>
+                        <input asp-for="Email" id="loginEmail" class="nxs-input" autocomplete="email" placeholder="name@example.com" />
+                        <span asp-validation-for="Email" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="Password" class="nxs-label">Password</label>
+                        <div class="ns-input-group">
+                            <input asp-for="Password" id="loginPassword" type="password" class="nxs-input" autocomplete="current-password" />
+                            <button type="button"
+                                    class="ns-toggle-btn"
+                                    data-toggle-password="loginPassword"
+                                    aria-label="Show password"
+                                    aria-pressed="false">
+                                Show
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="ns-row-between">
+                        <label class="ns-checkbox-row" for="loginRemember">
+                            <input asp-for="RememberMe" id="loginRemember" type="checkbox" />
+                            <span>Keep me signed in for 7 days</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="nxs-btn nxs-btn-primary ns-submit-btn">Log in</button>
+                </form>
+
+                <p class="ns-auth-footer">
+                    New to NexScholar?
+                    <a href="/register">Create an account</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/account-auth.js" asp-append-version="true" defer></script>
+}
+}

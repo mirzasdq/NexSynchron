@@ -76,7 +76,7 @@
             <div class="nxs-switcher-panel">
                 <div class="nxs-switcher-head">
                     <h3 class="nxs-subcard-title">Switch Profile View</h3>
-                    <p class="nxs-muted-text">Preview Participant, Trainer-labelled Participant, or Organiser access (no login page yet).</p>
+                    <p class="nxs-muted-text">Change your current account between Participant, Trainer-labelled Participant, or Organiser access.</p>
                 </div>
 
                 <div class="nxs-switcher-grid" role="group" aria-label="Profile role switcher">
@@ -143,6 +143,7 @@
 
                 <div class="nxs-form-actions">
                     <button type="submit" class="nxs-btn nxs-btn-primary">Save Details</button>
+                    <a asp-controller="Account" asp-action="ChangePassword" class="nxs-btn nxs-btn-soft">Change Password</a>
                 </div>
             </form>
         </article>
