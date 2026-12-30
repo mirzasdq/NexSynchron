@@ -52,7 +52,14 @@
                             <span class="nxs-event-price">@ev.PriceLabel</span>
                         </div>
 
-                        <h3 class="nxs-event-title">@ev.Title</h3>
+                        <h3 class="nxs-event-title">
+                            <a asp-controller="Explore"
+                               asp-action="Details"
+                               asp-route-id="@ev.EventId"
+                               class="nxs-tile-link">
+                                @ev.Title
+                            </a>
+                        </h3>
                         <p class="nxs-event-trainer">with @ev.TrainerName</p>
 
                         <div class="nxs-event-footer-stack">
@@ -107,7 +114,10 @@
 
                             <div class="nxs-event-card-bottom">
                                 <span class="nxs-event-deadline">Register by @ev.DeadlineLabel</span>
-                                <a href="/Explore?eventId=@ev.EventId" class="nxs-btn-link">
+                                <a asp-controller="Explore"
+                                   asp-action="Details"
+                                   asp-route-id="@ev.EventId"
+                                   class="nxs-btn-link">
                                     View details
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M5 12h14" />
