@@ -20,39 +20,13 @@ public static class DatabaseSeeder
 
         await SeedTestAccountsAsync(db);
     }
-private static async Task SeedTestAccountsAsync(NexScholarDbContext db)
+    private static async Task SeedTestAccountsAsync(NexScholarDbContext db)
     {
         static string HashPassword(string password)
         {
             var salt = RandomNumberGenerator.GetBytes(16);
             var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, 100_000, HashAlgorithmName.SHA256, 32);
             return $"PBKDF2$100000${Convert.ToBase64String(salt)}${Convert.ToBase64String(key)}";
-        }
-
-        var testAccounts = new (string FullName, string Email, string Password, string Role)[]
-        {
-        ("NexScholar Admin", "admin@nexscholar.test", "Admin@Nex2026!", UserRoles.Administrator),
-        ("Dr. Aina Organiser", "organiser@nexscholar.test", "Organiser@Nex2026!", UserRoles.Organiser),
-        ("Dr. Sarah Tan", "trainer@nexscholar.test", "Trainer@Nex2026!", UserRoles.Trainer),
-        ("Aliff Researcher", "participant@nexscholar.test", "Participant@Nex2026!", UserRoles.Participant)
-        };
-
-        foreach (var acc in testAccounts)
-        {
-            var normalizedEmail = acc.Email.Trim().ToLowerInvariant();
-            var exists = await db.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
-            if (!exists)
-            {
-                db.Users.Add(new User
-                {
-                    FullName = acc.FullName,
-                    Email = normalizedEmail,
-                    PasswordHash = HashPassword(acc.Password),
-                    Role = acc.Role,
-                    IsTrainer = acc.Role == UserRoles.Trainer,
-                    IsActive = true
-                });
-            }
         }
 
         await db.SaveChangesAsync();

@@ -26,7 +26,7 @@ public class Program
                 options.Cookie.Name = "NexScholar.Session";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Lax;
-                options.LoginPath = "/Login";
+                options.LoginPath = "/login";
                 options.AccessDeniedPath = "/Profile/AccessDenied";
             });
         builder.Services.AddAuthorization();
@@ -34,8 +34,6 @@ public class Program
         builder.Services.AddDbContext<NexScholarDbContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("NexScholarDb")));
 
-        builder.Services.AddScoped<IHomeShowcaseService, HomeShowcaseService>();
-        builder.Services.AddScoped<IMyEventsService, MyEventsService>();
         builder.Services.AddScoped<IHomeShowcaseService, HomeShowcaseService>();
         builder.Services.AddScoped<IMyEventsService, MyEventsService>();
         builder.Services.AddScoped<IExploreService, ExploreService>();
@@ -82,10 +80,6 @@ public class Program
             name: "register",
             pattern: "register",
             defaults: new { controller = "Account", action = "Register" });
-
-        app.MapControllerRoute(
-            name: "default",
-            pattern: "{controller=Home}/{action=Index}/{id?}");
 
         app.MapControllerRoute(
             name: "default",
