@@ -812,13 +812,21 @@ body {
    ========================================================================== */
 .nxs-hero-section {
     padding-top: 24px;
-    padding-bottom: 24px;
+    padding-bottom: 12px;
+}
+
+.nxs-hero-section + .nxs-section {
+    padding-top: 16px;
 }
 
 @media (min-width: 768px) {
     .nxs-hero-section {
-        padding-top: 34px;
-        padding-bottom: 32px;
+        padding-top: 30px;
+        padding-bottom: 14px;
+    }
+
+    .nxs-hero-section + .nxs-section {
+        padding-top: 20px;
     }
 }
 
@@ -866,7 +874,9 @@ body {
     inset: 0;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 150ms ease, visibility 150ms linear;
+    pointer-events: none;
+    transform: translateX(0);
+    transition: none;
     z-index: 1;
 }
 
@@ -874,8 +884,113 @@ body {
     position: relative;
     opacity: 1;
     visibility: visible;
-    z-index: 2;
+    pointer-events: auto;
+    transform: translateX(0);
+    z-index: 3;
     min-height: 410px;
+}
+
+.nxs-slide.is-leaving {
+    position: absolute;
+    inset: 0;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: none;
+    transform: translateX(0);
+    z-index: 2;
+}
+
+.nxs-slide.is-sliding {
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nxs-slide.is-enter-from-right {
+    transform: translateX(100%);
+}
+
+.nxs-slide.is-enter-from-left {
+    transform: translateX(-100%);
+}
+
+.nxs-slide.is-leave-to-left {
+    transform: translateX(-100%);
+}
+
+.nxs-slide.is-leave-to-right {
+    transform: translateX(100%);
+}
+
+/* Low-opacity flat side arrows for manual slide navigation */
+.nxs-slide-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: #111827;
+    color: #FFFFFF;
+    opacity: 0.52;
+    display: inline-grid;
+    place-items: center;
+    box-shadow: none;
+    transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.nxs-slide-arrow-prev {
+    left: 14px;
+}
+
+.nxs-slide-arrow-next {
+    right: 14px;
+}
+
+.nxs-slide-arrow:hover,
+.nxs-slide-arrow:focus-visible {
+    opacity: 0.96;
+    background: var(--flat-blue-dark);
+    border-color: var(--flat-blue-dark);
+    color: #FFFFFF;
+}
+
+.nxs-slide-arrow:active {
+    opacity: 1;
+    background: var(--flat-blue-active);
+    border-color: var(--flat-blue-active);
+}
+
+/* Subtle bottom overlay indicator dots inside the slideshow */
+.nxs-slide-indicators {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nxs-slide-indicator {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.45);
+    transition: width 150ms ease, background-color 150ms ease;
+}
+
+.nxs-slide-indicator:hover {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.nxs-slide-indicator.is-active {
+    width: 24px;
+    background: var(--flat-amber);
 }
 
 @media (min-width: 768px) {
@@ -914,19 +1029,19 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 24px 20px 44px;
+    padding: 24px 62px 44px;
     color: #FFFFFF;
 }
 
 @media (min-width: 640px) {
     .nxs-slide-content {
-        padding: 36px 40px 56px;
+        padding: 36px 68px 56px;
     }
 }
 
 @media (min-width: 1024px) {
     .nxs-slide-content {
-        padding: 44px 54px 64px;
+        padding: 44px 76px 64px;
     }
 }
 
@@ -1124,11 +1239,11 @@ body {
 @media (max-width: 639.98px) {
     .nxs-hero-section {
         padding-top: 14px;
-        padding-bottom: 12px;
+        padding-bottom: 8px;
     }
 
     .nxs-hero-section + .nxs-section {
-        padding-top: 22px;
+        padding-top: 14px;
     }
 
     .nxs-slideshow-bezel {
@@ -1150,7 +1265,34 @@ body {
     }
 
     .nxs-slide-content {
-        padding: 14px 16px 18px;
+        padding: 14px 48px 34px;
+    }
+
+    .nxs-slide-indicators {
+        bottom: 10px;
+        gap: 6px;
+    }
+
+    .nxs-slide-indicator {
+        width: 7px;
+        height: 7px;
+    }
+
+    .nxs-slide-indicator.is-active {
+        width: 20px;
+    }
+
+    .nxs-slide-arrow {
+        width: 34px;
+        height: 34px;
+    }
+
+    .nxs-slide-arrow-prev {
+        left: 8px;
+    }
+
+    .nxs-slide-arrow-next {
+        right: 8px;
     }
 
     .nxs-slide-top-badges {

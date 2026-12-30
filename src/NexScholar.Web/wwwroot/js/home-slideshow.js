@@ -25,9 +25,29 @@
 
         var currentIndex = 0;
         var userPaused = prefersReducedMotion;
-        var hoveredOrFocused = false;
+        var isHovered = false;
+        var isFocused = false;
         var inViewport = true;
         var timerId = null;
+        var slideCleanupId = null;
+        var slideDurationMs = 440;
+
+        function clearSlideMotionClasses() {
+            if (slideCleanupId !== null) {
+                window.clearTimeout(slideCleanupId);
+                slideCleanupId = null;
+            }
+            slides.forEach(function (slide) {
+                slide.classList.remove(
+                    'is-leaving',
+                    'is-sliding',
+                    'is-enter-from-right',
+                    'is-enter-from-left',
+                    'is-leave-to-left',
+                    'is-leave-to-right'
+                );
+            });
+        }
 
         function pad2(n) {
             return n < 10 ? '0' + n : String(n);
@@ -45,18 +65,52 @@
             }
         }
 
-        function goTo(index, announce) {
+        function goTo(index, announce, direction) {
             var total = slides.length;
             var nextIndex = ((index % total) + total) % total;
             if (nextIndex === currentIndex && !announce) return;
 
+            var prevIndex = currentIndex;
+            var slideDir = direction;
+            if (!slideDir) {
+                slideDir = nextIndex >= prevIndex ? 1 : -1;
+            }
+
+            clearSlideMotionClasses();
             currentIndex = nextIndex;
 
-            slides.forEach(function (slide, idx) {
-                var active = idx === currentIndex;
-                slide.classList.toggle('is-active', active);
-                slide.setAttribute('aria-hidden', active ? 'false' : 'true');
-            });
+            if (prefersReducedMotion || prevIndex === nextIndex) {
+                slides.forEach(function (slide, idx) {
+                    var active = idx === currentIndex;
+                    slide.classList.toggle('is-active', active);
+                    slide.setAttribute('aria-hidden', active ? 'false' : 'true');
+                });
+            } else {
+                var prevSlide = slides[prevIndex];
+                var nextSlide = slides[nextIndex];
+
+                slides.forEach(function (slide, idx) {
+                    var active = idx === currentIndex;
+                    slide.setAttribute('aria-hidden', active ? 'false' : 'true');
+                    if (idx !== prevIndex && idx !== nextIndex) {
+                        slide.classList.remove('is-active');
+                    }
+                });
+
+                prevSlide.classList.remove('is-active');
+                prevSlide.classList.add('is-leaving');
+
+                nextSlide.classList.add('is-active', slideDir > 0 ? 'is-enter-from-right' : 'is-enter-from-left');
+
+                // Commit starting positions before enabling the horizontal slide transition
+                void nextSlide.offsetWidth;
+
+                prevSlide.classList.add('is-sliding', slideDir > 0 ? 'is-leave-to-left' : 'is-leave-to-right');
+                nextSlide.classList.add('is-sliding');
+                nextSlide.classList.remove('is-enter-from-right', 'is-enter-from-left');
+
+                slideCleanupId = window.setTimeout(clearSlideMotionClasses, slideDurationMs);
+            }
 
             dots.forEach(function (dot, idx) {
                 var active = idx === currentIndex;
@@ -83,31 +137,34 @@
 
         function startTimer() {
             stopTimer();
-            if (userPaused || hoveredOrFocused || !inViewport || document.hidden) return;
+            if (userPaused || isHovered || isFocused || !inViewport || document.hidden) return;
             timerId = window.setInterval(function () {
-                goTo(currentIndex + 1, false);
+                goTo(currentIndex + 1, false, 1);
             }, intervalMs);
         }
 
         if (prevBtn) {
-            prevBtn.addEventListener('click', function () {
-                goTo(currentIndex - 1, true);
+            prevBtn.addEventListener('click', function (event) {
+                goTo(currentIndex - 1, true, -1);
+                if (event.detail > 0) prevBtn.blur();
                 startTimer();
             });
         }
 
         if (nextBtn) {
-            nextBtn.addEventListener('click', function () {
-                goTo(currentIndex + 1, true);
+            nextBtn.addEventListener('click', function (event) {
+                goTo(currentIndex + 1, true, 1);
+                if (event.detail > 0) nextBtn.blur();
                 startTimer();
             });
         }
 
         dots.forEach(function (dot) {
-            dot.addEventListener('click', function () {
+            dot.addEventListener('click', function (event) {
                 var idx = parseInt(dot.getAttribute('data-slide-dot') || '0', 10);
                 if (!isNaN(idx)) {
                     goTo(idx, true);
+                    if (event.detail > 0) dot.blur();
                     startTimer();
                 }
             });
@@ -122,24 +179,38 @@
             });
         }
 
-        root.addEventListener('mouseenter', function () {
-            hoveredOrFocused = true;
-            stopTimer();
-        });
+        if ('PointerEvent' in window) {
+            root.addEventListener('pointerenter', function (event) {
+                if (event.pointerType !== 'mouse') return;
+                isHovered = true;
+                stopTimer();
+            });
 
-        root.addEventListener('mouseleave', function () {
-            hoveredOrFocused = false;
-            startTimer();
-        });
+            root.addEventListener('pointerleave', function (event) {
+                if (event.pointerType !== 'mouse') return;
+                isHovered = false;
+                startTimer();
+            });
+        } else {
+            root.addEventListener('mouseenter', function () {
+                isHovered = true;
+                stopTimer();
+            });
+
+            root.addEventListener('mouseleave', function () {
+                isHovered = false;
+                startTimer();
+            });
+        }
 
         root.addEventListener('focusin', function () {
-            hoveredOrFocused = true;
+            isFocused = true;
             stopTimer();
         });
 
         root.addEventListener('focusout', function (event) {
             if (!root.contains(event.relatedTarget)) {
-                hoveredOrFocused = false;
+                isFocused = false;
                 startTimer();
             }
         });
@@ -147,19 +218,19 @@
         root.addEventListener('keydown', function (event) {
             if (event.key === 'ArrowLeft') {
                 event.preventDefault();
-                goTo(currentIndex - 1, true);
+                goTo(currentIndex - 1, true, -1);
                 startTimer();
             } else if (event.key === 'ArrowRight') {
                 event.preventDefault();
-                goTo(currentIndex + 1, true);
+                goTo(currentIndex + 1, true, 1);
                 startTimer();
             } else if (event.key === 'Home') {
                 event.preventDefault();
-                goTo(0, true);
+                goTo(0, true, -1);
                 startTimer();
             } else if (event.key === 'End') {
                 event.preventDefault();
-                goTo(slides.length - 1, true);
+                goTo(slides.length - 1, true, 1);
                 startTimer();
             }
         });
@@ -180,7 +251,7 @@
                 var dx = event.changedTouches[0].clientX - touchStartX;
                 var dy = event.changedTouches[0].clientY - touchStartY;
                 if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-                    goTo(dx < 0 ? currentIndex + 1 : currentIndex - 1, true);
+                    goTo(dx < 0 ? currentIndex + 1 : currentIndex - 1, true, dx < 0 ? 1 : -1);
                     startTimer();
                 }
             }, { passive: true });
