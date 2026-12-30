@@ -1,0 +1,196 @@
+﻿@model NexScholar.Web.ViewModels.BookingDetailsViewModel
+@using NexScholar.Web.ViewModels
+@{
+    ViewData["Title"] = "Event access";
+    ViewData["ActiveTab"] = "mybooking";
+    var b = Model.Booking;
+}
+
+<section class="nxs-ea-page">
+    <div class="nxs-ea-header">
+        <div>
+            <h1 class="nxs-ea-title">Event access</h1>
+            <p class="nxs-ea-subtitle">Check in, find learning materials, and unlock your certificate.</p>
+        </div>
+        <a asp-action="Index" class="nxs-ea-back-btn">My Bookings</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string okMsg)
+    {
+        <div class="mbk-alert mbk-alert-success" role="status">@okMsg</div>
+    }
+    @if (TempData["ErrorMessage"] is string errMsg)
+    {
+        <div class="mbk-alert mbk-alert-danger" role="alert">@errMsg</div>
+    }
+
+    <div class="nxs-ea-grid">
+        <!-- Left column: QR pass card -->
+        <aside class="nxs-ea-card nxs-ea-qr-card" aria-labelledby="eaQrHeading">
+            <h2 id="eaQrHeading" class="nxs-ea-qr-title">@b.EventTitle</h2>
+            <p class="nxs-ea-qr-note">@(b.CanAccessEvent ? "Show at check-in" : "Available after confirmation")</p>
+
+            @if (b.CanAccessEvent)
+            {
+                <div class="nxs-ea-qr-box"
+                     data-qr-value="@b.BookingReference"
+                     role="img"
+                     aria-label="QR code for @b.BookingReference">
+                    <div class="nxs-ea-qr-box">
+                        <img src="@Url.Action("QrCode", "MyBookings", new { id = b.BookingId })"
+                             alt="QR code for @b.BookingReference"
+                             width="160"
+                             height="160" />
+                    </div>
+                </div>
+                <div class="nxs-ea-qr-ref">@b.BookingReference</div>
+            }
+            else
+            {
+                <div class="nxs-ea-qr-locked">
+                    <p class="nxs-ea-muted">Status: <strong>@b.StatusBadgeText</strong></p>
+                    <p class="nxs-ea-muted">Your check-in QR pass unlocks once the booking is confirmed.</p>
+                </div>
+            }
+
+            <details class="nxs-ea-timeline">
+                <summary>Booking timeline (@b.StatusBadgeText)</summary>
+                <ol>
+                    @foreach (var step in b.Timeline)
+                    {
+                        <li class="@(step.IsCompleted ? "is-done" : "")">@step.Label</li>
+                    }
+                </ol>
+            </details>
+
+            @if (b.CanLeaveQueue)
+            {
+                <button type="button"
+                        class="mbk-btn-danger-outline nxs-ea-leave-btn"
+                        data-open-leave-modal="@b.BookingId"
+                        data-event-title="@b.EventTitle"
+                        data-is-paid="@(b.FeeAmount > 0m ? "true" : "false")">
+                    Leave queue @(b.FeeAmount > 0m ? "(Full refund)" : "")
+                </button>
+            }
+        </aside>
+
+        <!-- Right column: Learning materials + Feedback & certificate -->
+        <div class="nxs-ea-stack">
+            <section class="nxs-ea-card" aria-labelledby="eaMaterialsHeading">
+                <h2 id="eaMaterialsHeading" class="nxs-ea-section-title">Learning materials</h2>
+
+                @if (!b.CanAccessEvent)
+                {
+                    <p class="nxs-ea-muted">Materials unlock once your booking is confirmed.</p>
+                }
+                else if (Model.Materials.Count == 0)
+                {
+                    <p class="nxs-ea-muted">No workshop files have been uploaded yet. Check back closer to the session.</p>
+                }
+                else
+                {
+                    <div class="nxs-ea-materials-row">
+                        @foreach (var item in Model.Materials)
+                        {
+                            <a href="@item.DownloadUrl" class="nxs-ea-material-chip" download>
+                                <span>@item.Title</span>
+                                <span aria-hidden="true">↓</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="nxs-ea-card" aria-labelledby="eaCertHeading">
+                <h2 id="eaCertHeading" class="nxs-ea-section-title">Feedback and certificate</h2>
+
+                @if (Model.HasSubmittedFeedback)
+                {
+                    <p class="nxs-ea-muted">
+                        Feedback submitted (@Model.ExistingRating / 5).
+                        @if (!string.IsNullOrWhiteSpace(Model.ExistingComments))
+                        {
+                            <span>“@Model.ExistingComments”</span>
+                        }
+                    </p>
+                }
+                else if (Model.HasAttended)
+                {
+                    <p class="nxs-ea-muted">Attendance recorded@(Model.CheckedInAtLabel is not null ? $" ({Model.CheckedInAtLabel})" : ""). Submit your rating to unlock your certificate.</p>
+                    <form asp-action="SubmitFeedback" method="post" class="nxs-ea-feedback-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="BookingId" value="@b.BookingId" />
+                        <div class="nxs-ea-feedback-row">
+                            <select name="Rating" class="nxs-ea-select" aria-label="Rating (1 to 5)" required>
+                                <option value="">Rating (1–5)</option>
+                                <option value="5">5 ★</option>
+                                <option value="4">4 ★</option>
+                                <option value="3">3 ★</option>
+                                <option value="2">2 ★</option>
+                                <option value="1">1 ★</option>
+                            </select>
+                            <input type="text" name="Comments" maxlength="1000" class="nxs-ea-input"
+                                   placeholder="Optional comments..." />
+                            <button type="submit" class="mbk-btn-primary">Submit</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <p class="nxs-ea-muted">Feedback opens after the event ends.</p>
+                }
+
+                <hr class="nxs-ea-divider" />
+
+                @if (Model.CanDownloadCertificate)
+                {
+                    <a asp-controller="Certificates"
+                       asp-action="Download"
+                       asp-route-bookingId="@b.BookingId"
+                       class="nxs-ea-cert-btn is-ready">
+                        ↓ Download Certificate
+                    </a>
+                }
+                else
+                {
+                    <button type="button"
+                            class="nxs-ea-cert-btn"
+                            disabled
+                            aria-disabled="true"
+                            title="@Model.CertificateDisabledTooltip">
+                        ↓ Download Certificate
+                    </button>
+                }
+
+                <p class="nxs-ea-hint">
+                    @(Model.CanDownloadCertificate
+                        ? "Eligible — your certificate is ready to download."
+                        : "Attend the event and submit feedback to unlock.")
+                </p>
+            </section>
+        </div>
+    </div>
+</section>
+
+@if (b.CanLeaveQueue)
+{
+    <div id="leaveQueueModal" class="mbk-modal-backdrop" hidden>
+        <div class="mbk-modal" role="dialog" aria-modal="true" aria-labelledby="leaveModalTitle">
+            <h2 id="leaveModalTitle" class="mbk-card-title">Leave Queue?</h2>
+            <p id="leaveModalCopy" class="mbk-card-meta"></p>
+            <form id="leaveQueueForm" method="post" asp-action="LeaveQueue">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="leaveBookingId" name="id" value="@b.BookingId" />
+                <div class="mbk-modal-actions">
+                    <button type="button" class="mbk-btn-ghost" data-close-leave-modal>Cancel</button>
+                    <button type="submit" class="mbk-btn-danger">Confirm Leave</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/my-bookings.js" asp-append-version="true"></script>
+}

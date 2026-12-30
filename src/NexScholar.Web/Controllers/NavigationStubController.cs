@@ -9,28 +9,6 @@ namespace NexScholar.Web.Controllers;
 /// </summary>
 public sealed class NavigationStubController : Controller
 {
-    [HttpGet("/MyBookings")]
-    public IActionResult MyBookings()
-    {
-        ViewData["Title"] = "My Booking";
-        ViewData["ActiveTab"] = "mybooking";
-
-        return View("ComingSoon", new NavigationStubViewModel
-        {
-            ActiveTab = "mybooking",
-            Eyebrow = "Module Placeholder · Redirect Ready",
-            Title = "My Bookings",
-            Description = "Track active registrations, queue positions, check-in QR passes, learning materials, and refunds here.",
-            AssignedOwner = "Joshua (My Booking & Event Access)",
-            PlannedScope = new[]
-            {
-                "Tabbed views for Active, Queue, Past, Cancelled, and Refunds",
-                "Event access panel with check-in QR pass & downloadable learning materials",
-                "Post-workshop rating submission and verified PDF certificate unlock"
-            }
-        });
-    }
-
     [HttpGet("/Notifications")]
     public IActionResult Notifications()
     {

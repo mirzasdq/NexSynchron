@@ -1,0 +1,163 @@
+﻿@model NexScholar.Web.ViewModels.MyBookingsIndexViewModel
+@using NexScholar.Web.ViewModels
+@{
+    ViewData["Title"] = "My Bookings";
+    ViewData["ActiveTab"] = "mybooking";
+
+    var tabs = new[]
+    {
+        (Key: MyBookingsTabs.Active, Label: "Active", Count: Model.ActiveCount),
+        (Key: MyBookingsTabs.Queue, Label: "Queue", Count: Model.QueueCount),
+        (Key: MyBookingsTabs.Past, Label: "Past", Count: Model.PastCount),
+        (Key: MyBookingsTabs.Cancelled, Label: "Cancelled", Count: Model.CancelledCount),
+        (Key: MyBookingsTabs.Refunds, Label: "Refunds", Count: Model.RefundCount)
+    };
+}
+
+<section class="mbk-page">
+    <div class="mbk-header">
+        <h1 class="mbk-title">My Bookings</h1>
+        <p class="mbk-subtitle">Track your registrations, queue positions, and refunds.</p>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string okMsg)
+    {
+        <div class="mbk-alert mbk-alert-success" role="status">@okMsg</div>
+    }
+    @if (TempData["ErrorMessage"] is string errMsg)
+    {
+        <div class="mbk-alert mbk-alert-danger" role="alert">@errMsg</div>
+    }
+
+    <nav class="mbk-tabs" aria-label="Booking categories">
+        @foreach (var tab in tabs)
+        {
+            var isActive = string.Equals(Model.ActiveTab, tab.Key, StringComparison.OrdinalIgnoreCase);
+            <a asp-action="Index"
+               asp-route-tab="@tab.Key"
+               class="mbk-tab @(isActive ? "is-active" : "")">
+                @tab.Label
+            </a>
+        }
+    </nav>
+
+    @if (Model.ActiveTab == MyBookingsTabs.Refunds)
+    {
+        if (Model.Refunds.Count == 0)
+        {
+            <div class="mbk-empty">
+                <h2 class="mbk-empty-title">No refunds yet</h2>
+                <p class="mbk-empty-text">Automatic refunds for left queues, closed registrations, or cancelled events will appear here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="mbk-card mbk-table-card">
+                <table class="mbk-table">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Event</th>
+                            <th>Amount</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Refunds)
+                        {
+                            <tr>
+                                <td><span class="mbk-ref">@r.BookingReference</span></td>
+                                <td>@r.EventTitle</td>
+                                <td><strong>RM @r.Amount.ToString("N2")</strong></td>
+                                <td>@r.Reason</td>
+                                <td><span class="mbk-badge @r.StatusBadgeClass"><span class="mbk-dot"></span>@r.Status</span></td>
+                                <td>@r.DateLabel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (Model.Bookings.Count == 0)
+    {
+        <div class="mbk-empty">
+            <h2 class="mbk-empty-title">No @Model.ActiveTab.ToLower() bookings</h2>
+            <p class="mbk-empty-text">Browse upcoming workshops to reserve your seat or join a queue.</p>
+            <a asp-controller="Explore" asp-action="Index" class="mbk-btn-primary">Explore Events →</a>
+        </div>
+    }
+    else
+    {
+        <div class="mbk-grid">
+            @foreach (var b in Model.Bookings)
+            {
+                <article class="mbk-card">
+                    <div class="mbk-card-top">
+                        <span class="mbk-ref">@b.BookingReference</span>
+                        <span class="mbk-badge @b.StatusBadgeClass">
+                            <span class="mbk-dot" aria-hidden="true"></span>@b.StatusBadgeText
+                        </span>
+                    </div>
+
+                    <h2 class="mbk-card-title">@b.EventTitle</h2>
+                    <p class="mbk-card-meta">@b.EventDateLabel · @b.TimeLabel · @b.LocationDisplay</p>
+
+                    <hr class="mbk-divider" />
+
+                    <details class="mbk-timeline-details">
+                        <summary class="mbk-timeline-summary">Status timeline</summary>
+                        <ol class="mbk-timeline-list">
+                            @foreach (var step in b.Timeline)
+                            {
+                                <li class="mbk-timeline-item @(step.IsCompleted ? "is-done" : "")">
+                                    <span class="mbk-timeline-bullet" aria-hidden="true"></span>
+                                    <span>@step.Label</span>
+                                </li>
+                            }
+                        </ol>
+                    </details>
+
+                    <div class="mbk-card-actions">
+                        <a asp-action="Details" asp-route-id="@b.BookingId" class="mbk-btn-primary">
+                            @(b.CanAccessEvent ? "Event access →" : "View details →")
+                        </a>
+
+                        @if (b.CanLeaveQueue)
+                        {
+                            <button type="button"
+                                    class="mbk-btn-danger-outline"
+                                    data-open-leave-modal="@b.BookingId"
+                                    data-event-title="@b.EventTitle"
+                                    data-is-paid="@(b.FeeAmount > 0m ? "true" : "false")">
+                                Leave queue @(b.FeeAmount > 0m ? "(Full refund)" : "")
+                            </button>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<!-- Leave Queue Confirmation Modal -->
+<div id="leaveQueueModal" class="mbk-modal-backdrop" hidden>
+    <div class="mbk-modal" role="dialog" aria-modal="true" aria-labelledby="leaveModalTitle">
+        <h2 id="leaveModalTitle" class="mbk-card-title">Leave Queue?</h2>
+        <p id="leaveModalCopy" class="mbk-card-meta"></p>
+        <form id="leaveQueueForm" method="post" asp-action="LeaveQueue">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="leaveBookingId" name="id" value="" />
+            <div class="mbk-modal-actions">
+                <button type="button" class="mbk-btn-ghost" data-close-leave-modal>Cancel</button>
+                <button type="submit" class="mbk-btn-danger">Confirm Leave</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/my-bookings.js" asp-append-version="true"></script>
+}
