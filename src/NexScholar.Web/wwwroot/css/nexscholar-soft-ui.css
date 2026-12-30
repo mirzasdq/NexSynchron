@@ -4815,3 +4815,230 @@ a.nxs-details-tag.tone-paid:hover {
         transition: none !important;
     }
 }
+
+/* ==========================================================================
+   NexScholar Account Views — Scoped Flat Auth Primitives
+   Builds on nexscholar-soft-ui.css tokens (zero shadows, zero gradients)
+   ========================================================================== */
+
+.ns-auth-page {
+    padding-block: 36px 64px;
+}
+
+@media (min-width: 768px) {
+    .ns-auth-page {
+        padding-block: 48px 76px;
+    }
+}
+
+.ns-auth-shell {
+    max-width: 520px;
+    margin-inline: auto;
+}
+
+.ns-auth-card {
+    background: var(--flat-surface);
+    border: 1px solid var(--flat-border);
+    border-top: 4px solid var(--flat-blue);
+    border-radius: var(--nxs-radius-lg);
+    padding: 28px 24px;
+}
+
+@media (min-width: 640px) {
+    .ns-auth-card {
+        padding: 34px 36px;
+    }
+}
+
+.ns-auth-head {
+    margin-top: 14px;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--flat-border);
+}
+
+.ns-auth-title {
+    margin: 0;
+    font-size: clamp(1.55rem, 2.8vw, 1.95rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--flat-text);
+}
+
+.ns-auth-subtitle {
+    margin: 8px 0 0;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: var(--flat-muted);
+}
+
+.ns-toggle-btn {
+    min-width: 74px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 2px solid var(--flat-border);
+    border-radius: var(--nxs-radius-sm);
+    background: var(--flat-bg);
+    color: var(--flat-text);
+    font-family: var(--nxs-font);
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color var(--nxs-duration) var(--nxs-ease), border-color var(--nxs-duration) var(--nxs-ease), color var(--nxs-duration) var(--nxs-ease);
+}
+
+    .ns-toggle-btn:hover {
+        background: var(--flat-border);
+        border-color: var(--flat-blue-dark);
+    }
+
+    .ns-toggle-btn[aria-pressed="true"] {
+        background: var(--flat-blue-tint);
+        border-color: var(--flat-blue-dark);
+        color: var(--flat-blue-hover);
+    }
+
+.ns-field-error:empty {
+    display: none;
+}
+
+.ns-validation-summary:not(:empty) {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--flat-orange-fill);
+    border-left: 4px solid var(--flat-orange-dark);
+    border-radius: var(--nxs-radius-sm);
+    background: var(--flat-orange-tint);
+    color: var(--flat-orange-dark);
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+.ns-validation-summary ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.ns-row-between {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.ns-checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--flat-text);
+    cursor: pointer;
+}
+
+    .ns-checkbox-row input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin: 2px 0 0;
+        accent-color: var(--flat-blue-dark);
+        flex-shrink: 0;
+    }
+
+.ns-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+    .ns-actions-row .ns-submit-btn {
+        flex: 1 1 200px;
+        width: auto;
+    }
+
+.ns-auth-footer {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--flat-border);
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--flat-muted);
+}
+
+    .ns-auth-footer a {
+        color: var(--flat-blue-hover);
+        font-weight: 700;
+    }
+
+        .ns-auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+/* Auth form layout & specificity guard */
+.ns-auth-form .nxs-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.ns-auth-form .nxs-label {
+    display: block;
+    width: 100%;
+    margin: 0;
+}
+
+.ns-auth-form .nxs-input {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 2px solid var(--flat-border);
+    border-radius: var(--nxs-radius-sm);
+    background: var(--flat-surface);
+    color: var(--flat-text);
+}
+
+.ns-auth-form .ns-input-group {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+}
+
+    .ns-auth-form .ns-input-group .nxs-input {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+.ns-auth-form .nxs-btn.nxs-btn-primary.ns-submit-btn,
+.ns-auth-form button[type="submit"].ns-submit-btn {
+    width: 100%;
+    min-height: 46px;
+    background: var(--flat-blue-dark);
+    color: #FFFFFF;
+    border: none;
+    font-weight: 700;
+}
+
+    .ns-auth-form .nxs-btn.nxs-btn-primary.ns-submit-btn:hover:not(:disabled),
+    .ns-auth-form button[type="submit"].ns-submit-btn:hover:not(:disabled) {
+        background: var(--flat-blue-hover);
+        color: #FFFFFF;
+    }
+
+.ns-auth-form button[type="submit"]:disabled {
+    background: var(--flat-border);
+    color: var(--flat-muted);
+    opacity: 1;
+}
+
+/* Hide browser-native password reveal icon (Edge/Chromium) so it doesn't overlap */
+.ns-auth-form input[type="password"]::-ms-reveal,
+.ns-auth-form input[type="password"]::-ms-clear {
+    display: none;
+}
