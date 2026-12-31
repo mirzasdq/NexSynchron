@@ -13,6 +13,7 @@ public sealed class NexScholarDbContext : DbContext
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<EventMaterial> EventMaterials => Set<EventMaterial>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -99,6 +100,19 @@ public sealed class NexScholarDbContext : DbContext
             e.HasOne(x => x.Event)
                 .WithMany(ev => ev.Payments)
                 .HasForeignKey(x => x.EventId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<EventMaterial>(e =>
+        {
+            e.HasIndex(x => new { x.EventId, x.UploadedAt });
+            e.HasOne(x => x.Event)
+                .WithMany(ev => ev.Materials)
+                .HasForeignKey(x => x.EventId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.UploadedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.UploadedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

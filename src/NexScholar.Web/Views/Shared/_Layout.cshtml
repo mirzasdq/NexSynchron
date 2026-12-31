@@ -49,6 +49,10 @@
                 {
                     <a href="/MyEvents" class="nxs-footer-link">My Events</a>
                 }
+                else if (User.IsInRole(UserRoles.Trainer) || string.Equals(User.FindFirst(CustomClaimTypes.IsTrainer)?.Value, "true", StringComparison.OrdinalIgnoreCase))
+                {
+                    <a href="/MyEvents/Attendance" class="nxs-footer-link">My Events</a>
+                }
                 <a href="/Profile" class="nxs-footer-link">Profile</a>
             </nav>
         </div>

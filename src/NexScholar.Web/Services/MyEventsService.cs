@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using NexScholar.Web.Data;
@@ -17,13 +19,23 @@ public interface IMyEventsService
     Task<bool> UpdateEventAsync(int organiserId, EventFormInputModel input, string? savedImageUrl, CancellationToken ct = default);
     Task<ManageEventViewModel?> GetManageEventAsync(int organiserId, int eventId, string? statusMessage, CancellationToken ct = default);
     Task<bool> UpdateEventStatusAsync(int organiserId, int eventId, string newStatus, CancellationToken ct = default);
-    Task<AttendancePageViewModel> GetAttendancePageAsync(int organiserId, int? eventId, string? search, CancellationToken ct = default);
-    Task<AttendanceScanResponse> RecordAttendanceAsync(int organiserId, string checkInCode, int? eventIdFilter, CancellationToken ct = default);
+    Task<AttendancePageViewModel> GetAttendancePageAsync(int actorUserId, int? eventId, string? search, bool isOrganiser = true, CancellationToken ct = default);
+    Task<AttendanceScanResponse> RecordAttendanceAsync(int actorUserId, string checkInCode, int? eventIdFilter, bool isOrganiser = true, CancellationToken ct = default);
     Task<ReportsPageViewModel> GetReportsAsync(int organiserId, int? eventId, string? statusFilter, string? search = null, CancellationToken ct = default);
+    IReadOnlyList<SelectListItem> GetCategorySelectList(string? selectedCategory);
+    Task<EventFilesPageViewModel> GetFilesPageAsync(int actorUserId, int? eventId, string? search, bool isOrganiser = true, string? statusMessage = null, string? errorMessage = null, string? statusFilter = null, CancellationToken ct = default);
+    Task<bool> CanManageEventFilesAsync(int actorUserId, int eventId, bool isOrganiser, CancellationToken ct = default);
+    Task<int?> AddEventMaterialAsync(int actorUserId, int eventId, bool isOrganiser, string title, string originalFileName, string storedPath, string contentType, long fileSizeBytes, CancellationToken ct = default);
+    Task<EventMaterialRowViewModel?> GetEventMaterialForActorAsync(int actorUserId, int materialId, bool isOrganiser, CancellationToken ct = default);
+    Task<(bool Deleted, int? EventId, string? StoredPath)> DeleteEventMaterialAsync(int actorUserId, int materialId, bool isOrganiser, CancellationToken ct = default);
 }
 
 public sealed class MyEventsService : IMyEventsService
 {
+    private static readonly Regex AgendaLineRegex = new(
+        @"^(?<time>\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?\s*[–—-]\s*\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?)\s+(?<activity>.+)$",
+        RegexOptions.Compiled);
+
     private readonly NexScholarDbContext _db;
     private readonly IHomeShowcaseService _homeShowcaseService;
 
@@ -63,11 +75,23 @@ public sealed class MyEventsService : IMyEventsService
         };
     }
 
+    public IReadOnlyList<SelectListItem> GetCategorySelectList(string? selectedCategory)
+    {
+        return ExploreFilters.Categories
+            .Select(cat => new SelectListItem
+            {
+                Value = cat,
+                Text = cat,
+                Selected = string.Equals(cat, selectedCategory, StringComparison.OrdinalIgnoreCase)
+            })
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<SelectListItem>> GetTrainerSelectListAsync(int? selectedTrainerId, CancellationToken ct = default)
     {
         var trainers = await _db.Users
             .AsNoTracking()
-            .Where(u => u.IsActive && u.Role == UserRoles.Participant && u.IsTrainer)
+            .Where(u => u.IsActive && ((u.Role == UserRoles.Participant && u.IsTrainer) || u.Role == UserRoles.Trainer))
             .OrderBy(u => u.FullName)
             .Select(u => new SelectListItem
             {
@@ -90,11 +114,15 @@ public sealed class MyEventsService : IMyEventsService
             return null;
 
         var trainerOptions = await GetTrainerSelectListAsync(ev.TrainerId, ct);
+        var category = HomeShowcaseService.InferCategory(ev.Title, ev.Description);
+        var isOnline = HomeShowcaseService.IsOnlineVenue(ev.VenueOrMeetingUrl);
 
-        return new EventFormInputModel
+        var model = new EventFormInputModel
         {
             EventId = ev.EventId,
             Title = ev.Title,
+            Category = category,
+            Format = isOnline ? "Online" : "Physical",
             Description = ev.Description,
             ExistingImageUrl = ev.ImageUrl,
             EventDate = ev.EventDate,
@@ -106,8 +134,12 @@ public sealed class MyEventsService : IMyEventsService
             Capacity = ev.Capacity,
             FeeAmount = ev.FeeAmount,
             Status = ev.Status,
-            TrainerOptions = trainerOptions
+            TrainerOptions = trainerOptions,
+            CategoryOptions = GetCategorySelectList(category)
         };
+
+        PopulateStructuredFieldsFromDescription(ev.Description, model);
+        return model;
     }
 
     public async Task<int> CreateEventAsync(int organiserId, EventFormInputModel input, string? savedImageUrl, CancellationToken ct = default)
@@ -118,16 +150,19 @@ public sealed class MyEventsService : IMyEventsService
             ? input.Status
             : EventStatuses.Published;
 
+        var composedDescription = BuildStructuredDescription(input);
+        var normalizedVenue = NormalizeVenueForFormat(input.Format, input.VenueOrMeetingUrl);
+
         var ev = new Event
         {
             OrganiserId = organiserId,
             TrainerId = validTrainerId,
             Title = input.Title.Trim(),
-            Description = input.Description.Trim(),
+            Description = composedDescription,
             EventDate = input.EventDate.Date,
             StartTime = input.StartTime,
             EndTime = input.EndTime,
-            VenueOrMeetingUrl = input.VenueOrMeetingUrl.Trim(),
+            VenueOrMeetingUrl = normalizedVenue,
             FeeAmount = input.FeeAmount,
             Capacity = input.Capacity,
             RegistrationDeadline = input.RegistrationDeadline,
@@ -153,11 +188,11 @@ public sealed class MyEventsService : IMyEventsService
             return false;
 
         ev.Title = input.Title.Trim();
-        ev.Description = input.Description.Trim();
+        ev.Description = BuildStructuredDescription(input);
         ev.EventDate = input.EventDate.Date;
         ev.StartTime = input.StartTime;
         ev.EndTime = input.EndTime;
-        ev.VenueOrMeetingUrl = input.VenueOrMeetingUrl.Trim();
+        ev.VenueOrMeetingUrl = NormalizeVenueForFormat(input.Format, input.VenueOrMeetingUrl);
         ev.RegistrationDeadline = input.RegistrationDeadline;
         ev.Capacity = input.Capacity;
         ev.FeeAmount = input.FeeAmount;
@@ -241,11 +276,11 @@ public sealed class MyEventsService : IMyEventsService
         return true;
     }
 
-    public async Task<AttendancePageViewModel> GetAttendancePageAsync(int organiserId, int? eventId, string? search, CancellationToken ct = default)
+    public async Task<AttendancePageViewModel> GetAttendancePageAsync(int actorUserId, int? eventId, string? search, bool isOrganiser = true, CancellationToken ct = default)
     {
         var eventsQuery = _db.Events
             .AsNoTracking()
-            .Where(e => e.OrganiserId == organiserId);
+            .Where(e => isOrganiser ? e.OrganiserId == actorUserId : e.TrainerId == actorUserId);
 
         if ((eventId is null or <= 0) && !string.IsNullOrWhiteSpace(search))
         {
@@ -392,7 +427,9 @@ public sealed class MyEventsService : IMyEventsService
 
         var pendingSampleQuery = _db.Bookings
             .AsNoTracking()
-            .Where(b => b.Event != null && b.Event.OrganiserId == organiserId && b.Status == BookingStatuses.Confirmed);
+            .Where(b => b.Event != null &&
+                        (isOrganiser ? b.Event.OrganiserId == actorUserId : b.Event.TrainerId == actorUserId) &&
+                        b.Status == BookingStatuses.Confirmed);
 
         if (selectedEvent is not null)
         {
@@ -418,7 +455,7 @@ public sealed class MyEventsService : IMyEventsService
         };
     }
 
-    public async Task<AttendanceScanResponse> RecordAttendanceAsync(int organiserId, string checkInCode, int? eventIdFilter, CancellationToken ct = default)
+    public async Task<AttendanceScanResponse> RecordAttendanceAsync(int actorUserId, string checkInCode, int? eventIdFilter, bool isOrganiser = true, CancellationToken ct = default)
     {
         var code = (checkInCode ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(code))
@@ -438,7 +475,7 @@ public sealed class MyEventsService : IMyEventsService
             .FirstOrDefaultAsync(b =>
                 b.BookingReference == code &&
                 b.Event != null &&
-                b.Event.OrganiserId == organiserId, ct);
+                (isOrganiser ? b.Event.OrganiserId == actorUserId : b.Event.TrainerId == actorUserId), ct);
 
         if (booking is null)
         {
@@ -689,6 +726,278 @@ public sealed class MyEventsService : IMyEventsService
         };
     }
 
+    public async Task<EventFilesPageViewModel> GetFilesPageAsync(
+        int actorUserId,
+        int? eventId,
+        string? search,
+        bool isOrganiser = true,
+        string? statusMessage = null,
+        string? errorMessage = null,
+        string? statusFilter = null,
+        CancellationToken ct = default)
+    {
+        var normalizedFilter = string.IsNullOrWhiteSpace(statusFilter) ? "All" : statusFilter.Trim();
+
+        var eventsQuery = _db.Events
+            .AsNoTracking()
+            .Where(e => isOrganiser ? e.OrganiserId == actorUserId : e.TrainerId == actorUserId);
+
+        if (eventId is null or <= 0)
+        {
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                eventsQuery = eventsQuery.Where(e => e.Title.Contains(term) || e.VenueOrMeetingUrl.Contains(term));
+            }
+
+            if (!string.Equals(normalizedFilter, "All", StringComparison.OrdinalIgnoreCase))
+            {
+                eventsQuery = eventsQuery.Where(e => e.Status == normalizedFilter);
+            }
+        }
+
+        var accessibleEvents = await eventsQuery
+            .OrderByDescending(e => e.EventDate)
+            .ThenByDescending(e => e.EventId)
+            .Select(e => new
+            {
+                e.EventId,
+                e.Title,
+                e.Description,
+                e.ImageUrl,
+                e.EventDate,
+                e.StartTime,
+                e.VenueOrMeetingUrl,
+                e.Status,
+                e.RegistrationDeadline
+            })
+            .ToListAsync(ct);
+
+        var eventIds = accessibleEvents.Select(e => e.EventId).ToList();
+
+        var fileCounts = eventIds.Count == 0
+            ? new Dictionary<int, int>()
+            : await _db.EventMaterials
+                .AsNoTracking()
+                .Where(m => eventIds.Contains(m.EventId))
+                .GroupBy(m => m.EventId)
+                .Select(g => new { EventId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.EventId, x => x.Count, ct);
+
+        var nowUtc = DateTime.UtcNow;
+        var eventBlocks = accessibleEvents.Select((ev, index) =>
+        {
+            var isOnline = HomeShowcaseService.IsOnlineVenue(ev.VenueOrMeetingUrl);
+            var (statusLabel, statusTone) = ev.Status switch
+            {
+                EventStatuses.Draft => ("Draft", "closed"),
+                EventStatuses.Cancelled => ("Cancelled", "closed"),
+                EventStatuses.Completed => ("Completed", "closed"),
+                EventStatuses.RegistrationClosed => ("Registration Closed", "closed"),
+                _ when ev.RegistrationDeadline < nowUtc => ("Registration Closed", "closed"),
+                _ => ("Active Event", "available")
+            };
+
+            return new FilesEventBlockViewModel
+            {
+                EventId = ev.EventId,
+                Title = ev.Title,
+                ImageUrl = HomeShowcaseService.ResolveSafeImagePath(ev.ImageUrl, ev.Title, ev.Description, index),
+                EventDateLabel = ev.EventDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture),
+                TimeLabel = DateTime.Today.Add(ev.StartTime).ToString("h:mm tt", CultureInfo.InvariantCulture),
+                VenueLabel = isOnline ? "Online" : (ev.VenueOrMeetingUrl ?? string.Empty),
+                StatusLabel = statusLabel,
+                StatusTone = statusTone,
+                FileCount = fileCounts.GetValueOrDefault(ev.EventId, 0)
+            };
+        }).ToList();
+
+        FilesEventBlockViewModel? selectedEvent = null;
+        var filesList = new List<EventMaterialRowViewModel>();
+
+        if (eventId is > 0)
+        {
+            selectedEvent = eventBlocks.FirstOrDefault(e => e.EventId == eventId.Value);
+            if (selectedEvent is not null)
+            {
+                var materialQuery = _db.EventMaterials
+                    .AsNoTracking()
+                    .Where(m => m.EventId == selectedEvent.EventId);
+
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    var term = search.Trim();
+                    materialQuery = materialQuery.Where(m => m.Title.Contains(term) || m.OriginalFileName.Contains(term));
+                }
+
+                var rows = await materialQuery
+                    .OrderByDescending(m => m.UploadedAt)
+                    .Select(m => new
+                    {
+                        m.MaterialId,
+                        m.EventId,
+                        m.Title,
+                        m.OriginalFileName,
+                        m.FileSizeBytes,
+                        m.UploadedAt,
+                        m.StoredPath,
+                        m.ContentType,
+                        UploaderName = m.UploadedByUser != null ? m.UploadedByUser.FullName : "Staff"
+                    })
+                    .ToListAsync(ct);
+
+                filesList = rows.Select(m => new EventMaterialRowViewModel
+                {
+                    MaterialId = m.MaterialId,
+                    EventId = m.EventId,
+                    Title = m.Title,
+                    OriginalFileName = m.OriginalFileName,
+                    FileExtensionLabel = ExtractExtensionBadge(m.OriginalFileName),
+                    FileSizeLabel = FormatFileSize(m.FileSizeBytes),
+                    UploadedByName = m.UploaderName,
+                    UploadedAtLabel = m.UploadedAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture),
+                    StoredPath = m.StoredPath,
+                    ContentType = m.ContentType
+                }).ToList();
+            }
+        }
+
+        return new EventFilesPageViewModel
+        {
+            SelectedEventId = selectedEvent?.EventId,
+            SelectedEvent = selectedEvent,
+            SearchQuery = search,
+            StatusFilter = normalizedFilter,
+            EventBlocks = eventBlocks,
+            Files = filesList,
+            StatusMessage = statusMessage,
+            ErrorMessage = errorMessage
+        };
+    }
+
+    public async Task<bool> CanManageEventFilesAsync(int actorUserId, int eventId, bool isOrganiser, CancellationToken ct = default)
+    {
+        if (eventId <= 0 || actorUserId <= 0)
+            return false;
+
+        return await _db.Events
+            .AsNoTracking()
+            .AnyAsync(e => e.EventId == eventId &&
+                           (isOrganiser ? e.OrganiserId == actorUserId : e.TrainerId == actorUserId), ct);
+    }
+
+    public async Task<int?> AddEventMaterialAsync(
+        int actorUserId,
+        int eventId,
+        bool isOrganiser,
+        string title,
+        string originalFileName,
+        string storedPath,
+        string contentType,
+        long fileSizeBytes,
+        CancellationToken ct = default)
+    {
+        if (!await CanManageEventFilesAsync(actorUserId, eventId, isOrganiser, ct))
+            return null;
+
+        var entity = new EventMaterial
+        {
+            EventId = eventId,
+            UploadedByUserId = actorUserId,
+            Title = title.Trim(),
+            OriginalFileName = originalFileName.Trim(),
+            StoredPath = storedPath.Trim(),
+            ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType.Trim(),
+            FileSizeBytes = fileSizeBytes,
+            UploadedAt = DateTime.UtcNow
+        };
+
+        _db.EventMaterials.Add(entity);
+        await _db.SaveChangesAsync(ct);
+        return entity.MaterialId;
+    }
+
+    public async Task<EventMaterialRowViewModel?> GetEventMaterialForActorAsync(
+        int actorUserId,
+        int materialId,
+        bool isOrganiser,
+        CancellationToken ct = default)
+    {
+        var row = await _db.EventMaterials
+            .AsNoTracking()
+            .Where(m => m.MaterialId == materialId &&
+                        m.Event != null &&
+                        (isOrganiser ? m.Event.OrganiserId == actorUserId : m.Event.TrainerId == actorUserId))
+            .Select(m => new
+            {
+                m.MaterialId,
+                m.EventId,
+                m.Title,
+                m.OriginalFileName,
+                m.FileSizeBytes,
+                m.UploadedAt,
+                m.StoredPath,
+                m.ContentType,
+                UploaderName = m.UploadedByUser != null ? m.UploadedByUser.FullName : "Staff"
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (row is null)
+            return null;
+
+        return new EventMaterialRowViewModel
+        {
+            MaterialId = row.MaterialId,
+            EventId = row.EventId,
+            Title = row.Title,
+            OriginalFileName = row.OriginalFileName,
+            FileExtensionLabel = ExtractExtensionBadge(row.OriginalFileName),
+            FileSizeLabel = FormatFileSize(row.FileSizeBytes),
+            UploadedByName = row.UploaderName,
+            UploadedAtLabel = row.UploadedAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture),
+            StoredPath = row.StoredPath,
+            ContentType = row.ContentType
+        };
+    }
+
+    public async Task<(bool Deleted, int? EventId, string? StoredPath)> DeleteEventMaterialAsync(
+        int actorUserId,
+        int materialId,
+        bool isOrganiser,
+        CancellationToken ct = default)
+    {
+        var entity = await _db.EventMaterials
+            .Include(m => m.Event)
+            .FirstOrDefaultAsync(m =>
+                m.MaterialId == materialId &&
+                m.Event != null &&
+                (isOrganiser ? m.Event.OrganiserId == actorUserId : m.Event.TrainerId == actorUserId), ct);
+
+        if (entity is null)
+            return (false, null, null);
+
+        var eventId = entity.EventId;
+        var storedPath = entity.StoredPath;
+
+        _db.EventMaterials.Remove(entity);
+        await _db.SaveChangesAsync(ct);
+        return (true, eventId, storedPath);
+    }
+
+    private static string ExtractExtensionBadge(string fileName)
+    {
+        var ext = Path.GetExtension(fileName ?? string.Empty).TrimStart('.').ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(ext)) return "FILE";
+        return ext.Length > 6 ? ext[..6] : ext;
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:0.#} KB";
+        return $"{bytes / (1024.0 * 1024.0):0.##} MB";
+    }
+
     private async Task<int?> ValidateTrainerIdAsync(int? trainerId, CancellationToken ct)
     {
         if (!trainerId.HasValue || trainerId.Value <= 0)
@@ -696,9 +1005,182 @@ public sealed class MyEventsService : IMyEventsService
 
         bool exists = await _db.Users
             .AsNoTracking()
-            .AnyAsync(u => u.UserId == trainerId.Value && u.IsActive && u.Role == UserRoles.Participant && u.IsTrainer, ct);
+            .AnyAsync(u => u.UserId == trainerId.Value && u.IsActive &&
+                           ((u.Role == UserRoles.Participant && u.IsTrainer) || u.Role == UserRoles.Trainer), ct);
 
         return exists ? trainerId.Value : null;
+    }
+
+    private static string NormalizeVenueForFormat(string? format, string? rawVenue)
+    {
+        var trimmed = (rawVenue ?? string.Empty).Trim();
+        if (string.Equals(format, "Online", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(trimmed))
+                return "Online";
+
+            return HomeShowcaseService.IsOnlineVenue(trimmed)
+                ? trimmed
+                : $"Online · {trimmed}";
+        }
+
+        return trimmed;
+    }
+
+    private static string BuildStructuredDescription(EventFormInputModel input)
+    {
+        if (string.IsNullOrWhiteSpace(input.AboutDescription) && !string.IsNullOrWhiteSpace(input.Description))
+        {
+            var raw = input.Description.Trim();
+            return raw.Length <= 2000 ? raw : raw[..2000];
+        }
+
+        var sb = new StringBuilder();
+
+        if (!string.IsNullOrWhiteSpace(input.Category) &&
+            ExploreFilters.Categories.Contains(input.Category, StringComparer.OrdinalIgnoreCase))
+        {
+            sb.AppendLine($"[Category: {input.Category.Trim()}]");
+        }
+
+        if (!string.IsNullOrWhiteSpace(input.SummaryLine))
+        {
+            sb.AppendLine(input.SummaryLine.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(input.AboutDescription))
+        {
+            sb.AppendLine(input.AboutDescription.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(input.KeyTakeawaysText))
+        {
+            var lines = input.KeyTakeawaysText
+                .Replace("\r\n", "\n")
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(l => l.TrimStart('-', '*', '•', ' ').Trim())
+                .Where(l => !string.IsNullOrWhiteSpace(l));
+
+            foreach (var item in lines)
+            {
+                sb.AppendLine($"- {item}");
+            }
+        }
+
+        var validSlots = (input.TentativeSlots ?? new List<TentativeSlotInputModel>())
+            .Where(s => !string.IsNullOrWhiteSpace(s.TimeRange) && !string.IsNullOrWhiteSpace(s.Activity))
+            .ToList();
+
+        if (validSlots.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("Tentative");
+            foreach (var slot in validSlots)
+            {
+                sb.AppendLine($"{slot.TimeRange.Trim()} {slot.Activity.Trim()}");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(input.PrerequisitesText))
+        {
+            var prereqLines = input.PrerequisitesText
+                .Replace("\r\n", "\n")
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(l => l.TrimStart('-', '*', '•', ' ').Trim())
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .ToList();
+
+            if (prereqLines.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("What to bring / Prerequisites");
+                foreach (var item in prereqLines)
+                {
+                    sb.AppendLine($"- {item}");
+                }
+            }
+        }
+
+        var result = sb.ToString().Trim();
+        return result.Length <= 2000 ? result : result[..2000];
+    }
+
+    private static void PopulateStructuredFieldsFromDescription(string? rawDescription, EventFormInputModel target)
+    {
+        var cleaned = HomeShowcaseService.StripCategoryMarker(rawDescription);
+        if (string.IsNullOrWhiteSpace(cleaned))
+            return;
+
+        var aboutLines = new List<string>();
+        var takeaways = new List<string>();
+        var prerequisites = new List<string>();
+        var slots = new List<TentativeSlotInputModel>();
+
+        var section = "about";
+        foreach (var rawLine in cleaned.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+        {
+            var line = rawLine.Trim();
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+
+            var headingKey = line.TrimEnd(':').Trim().ToLowerInvariant();
+            if (headingKey is "tentative" or "tentative schedule" or "schedule" or "agenda" or "schedule / agenda" or "program" or "programme")
+            {
+                section = "agenda";
+                continue;
+            }
+            if (headingKey is "what to bring" or "prerequisites" or "what to bring / prerequisites" or "requirements")
+            {
+                section = "prereq";
+                continue;
+            }
+            if (headingKey is "about" or "about this workshop" or "overview" or "key takeaways" or "takeaways" or "what you'll learn")
+            {
+                section = "about";
+                continue;
+            }
+
+            var agendaMatch = AgendaLineRegex.Match(line);
+            if (agendaMatch.Success && (section == "agenda" || slots.Count > 0))
+            {
+                slots.Add(new TentativeSlotInputModel
+                {
+                    TimeRange = agendaMatch.Groups["time"].Value.Trim(),
+                    Activity = agendaMatch.Groups["activity"].Value.Trim()
+                });
+                continue;
+            }
+
+            if (line.StartsWith("- ") || line.StartsWith("* ") || line.StartsWith("• "))
+            {
+                var text = line[2..].Trim();
+                if (section == "prereq")
+                    prerequisites.Add(text);
+                else
+                    takeaways.Add(text);
+                continue;
+            }
+
+            if (section == "prereq")
+                prerequisites.Add(line);
+            else
+                aboutLines.Add(line);
+        }
+
+        if (aboutLines.Count > 0)
+        {
+            var first = aboutLines[0];
+            if (first.Length <= 150 && (aboutLines.Count > 1 || takeaways.Count > 0))
+            {
+                target.SummaryLine = first;
+                aboutLines.RemoveAt(0);
+            }
+        }
+
+        target.AboutDescription = string.Join(Environment.NewLine + Environment.NewLine, aboutLines);
+        target.KeyTakeawaysText = string.Join(Environment.NewLine, takeaways);
+        target.PrerequisitesText = string.Join(Environment.NewLine, prerequisites);
+        target.TentativeSlots = slots;
     }
 
     private async Task<MyEventsSummaryMetricsViewModel> BuildSummaryMetricsAsync(int organiserId, int? eventId, CancellationToken ct)

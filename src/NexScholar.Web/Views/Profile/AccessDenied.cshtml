@@ -1,14 +1,30 @@
+@{
+    bool isTrainer = User.IsInRole(UserRoles.Trainer) ||
+                     string.Equals(User.FindFirst(CustomClaimTypes.IsTrainer)?.Value, "true", StringComparison.OrdinalIgnoreCase);
+}
 <section class="nxs-wrap nxs-stub-shell" aria-labelledby="access-denied-heading">
     <div class="nxs-stub-card">
-        <span class="nxs-eyebrow">Organiser Only Area</span>
-        <h1 id="access-denied-heading" class="nxs-stub-title">My Events is restricted to Organisers</h1>
+        <span class="nxs-eyebrow">@(isTrainer ? "Trainer Attendance Access Only" : "Organiser Only Area")</span>
+        <h1 id="access-denied-heading" class="nxs-stub-title">
+            @(isTrainer ? "This section is restricted to Organisers" : "My Events is restricted to Organisers and Trainers")
+        </h1>
         <p class="nxs-stub-desc">
-            Your current account category does not have Organiser permissions. Participants and Trainers share the standard participant experience.
-            To manage events, scan attendance QR codes, or view payment reports, switch to an Organiser profile.
+            @if (isTrainer)
+            {
+                @:As a Trainer, you have access to the Attendance and Files tabs for events assigned to you, while Overview, Event creation, and Reports remain restricted to Organisers.
+            }
+            else
+            {
+                @:Your current account category does not have access to this page. Organisers can manage events, attendance, files, and reports, while Trainers can access Attendance and Files for their assigned events.
+            }
         </p>
 
         <div class="nxs-stub-actions">
-            <a href="/Profile" class="nxs-btn nxs-btn-primary">Go to Profile Switcher</a>
+            @if (isTrainer)
+            {
+                <a href="/MyEvents/Attendance" class="nxs-btn nxs-btn-primary">Go to Attendance</a>
+            }
+            <a href="/Profile" class="nxs-btn @(isTrainer ? "nxs-btn-soft" : "nxs-btn-primary")">Go to Profile</a>
             <a href="/" class="nxs-btn nxs-btn-soft">Back to Home</a>
         </div>
     </div>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using NexScholar.Web.Data;
@@ -22,6 +23,10 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
 {
     public const string CacheKey = "NexScholar.HomeShowcase.v1";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
+
+    private static readonly Regex CategoryMarkerRegex = new(
+        @"^\[Category:\s*(?<cat>[^\]]+)\]\s*",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static readonly string[] AllowedWorkshopImages =
     {
@@ -109,7 +114,7 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
                 EventId = ev.EventId,
                 Title = ev.Title,
                 Category = category,
-                Summary = TruncateClean(ev.Description, 155),
+                Summary = TruncateClean(StripCategoryMarker(ev.Description), 155),
                 TrainerName = ev.TrainerName,
                 EventDateLabel = ev.EventDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture),
                 VenueLabel = isOnline ? "Online Workshop" : ShortenVenue(ev.VenueOrMeetingUrl),
@@ -338,8 +343,33 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
             : AllowedWorkshopImages[0];
     }
 
+    public static string StripCategoryMarker(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+            return string.Empty;
+
+        return CategoryMarkerRegex.Replace(description.TrimStart(), string.Empty).TrimStart();
+    }
+
     public static string InferCategory(string title, string description)
     {
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            var match = CategoryMarkerRegex.Match(description.TrimStart());
+            if (match.Success)
+            {
+                var explicitCat = match.Groups["cat"].Value.Trim();
+                if (explicitCat.Equals("Technology & Data", StringComparison.OrdinalIgnoreCase))
+                    return "Technology & Data";
+                if (explicitCat.Equals("Design & Innovation", StringComparison.OrdinalIgnoreCase))
+                    return "Design & Innovation";
+                if (explicitCat.Equals("Grants & Funding", StringComparison.OrdinalIgnoreCase))
+                    return "Grants & Funding";
+                if (explicitCat.Equals("Research", StringComparison.OrdinalIgnoreCase))
+                    return "Research";
+            }
+        }
+
         var text = $"{title} {description}".ToLowerInvariant();
         if (text.Contains("python") || text.Contains("machine learning") || text.Contains("statistical") || text.Contains("data"))
             return "Technology & Data";
@@ -357,8 +387,12 @@ public sealed class HomeShowcaseService : IHomeShowcaseService
         return lower.StartsWith("http://") ||
                lower.StartsWith("https://") ||
                lower == "online" ||
+               lower.StartsWith("online ") ||
+               lower.StartsWith("online·") ||
+               lower.StartsWith("online ·") ||
                lower.Contains("webex") ||
                lower.Contains("zoom") ||
+               lower.Contains("google meet") ||
                lower.Contains("microsoft teams");
     }
 

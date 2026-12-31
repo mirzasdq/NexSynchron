@@ -1,0 +1,296 @@
+@model EventFilesPageViewModel
+@{
+    bool isInsideEvent = Model.SelectedEvent is not null;
+}
+
+<partial name="_MyEventsSubNav" />
+
+<section class="nxs-wrap nxs-page-shell" aria-labelledby="files-heading">
+    <div class="nxs-page-head">
+        <div>
+            <span class="nxs-eyebrow">Workshop Materials</span>
+            <h1 id="files-heading" class="nxs-page-title">
+                @(isInsideEvent ? Model.SelectedEvent!.Title : "Files")
+            </h1>
+            <p class="nxs-page-subtitle">
+                @(isInsideEvent
+                    ? $"{Model.SelectedEvent!.EventDateLabel} · {Model.SelectedEvent.TimeLabel} · {Model.SelectedEvent.VenueLabel}"
+                    : "Select an event block to upload slides, datasets, or handouts for participants to download.")
+            </p>
+        </div>
+
+        @if (isInsideEvent)
+        {
+            <a asp-controller="MyEvents" asp-action="Files" class="nxs-btn nxs-btn-soft">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m12 19-7-7 7-7" />
+                    <path d="M19 12H5" />
+                </svg>
+                All Event Blocks
+            </a>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="nxs-alert nxs-alert-success" role="status">
+            <span>@Model.StatusMessage</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="nxs-alert nxs-alert-error" role="alert">
+            <span>@Model.ErrorMessage</span>
+        </div>
+    }
+
+    @if (!isInsideEvent)
+    {
+        <div class="nxs-panel-head">
+            <div>
+                <h2 class="nxs-card-title">Select an Event</h2>
+                <p class="nxs-muted-text">Press any event block to upload or manage files for that workshop.</p>
+            </div>
+        </div>
+
+        <form asp-controller="MyEvents" asp-action="Files" method="get" class="nxs-filter-bar">
+            <div class="nxs-filter-search">
+                <label for="files-event-search" class="nxs-sr-only">Search events</label>
+                <input id="files-event-search"
+                       type="search"
+                       name="q"
+                       value="@Model.SearchQuery"
+                       class="nxs-input"
+                       placeholder="Search for an event by name or venue..."
+                       data-event-block-search />
+            </div>
+
+            <div class="nxs-filter-select">
+                <label for="files-status-select" class="nxs-sr-only">Filter by status</label>
+                <select id="files-status-select" name="status" class="nxs-input">
+                    <option value="All" selected="@(Model.StatusFilter == "All")">All Statuses</option>
+                    <option value="@EventStatuses.Published" selected="@(Model.StatusFilter == EventStatuses.Published)">Published</option>
+                    <option value="@EventStatuses.RegistrationClosed" selected="@(Model.StatusFilter == EventStatuses.RegistrationClosed)">Registration Closed</option>
+                    <option value="@EventStatuses.Completed" selected="@(Model.StatusFilter == EventStatuses.Completed)">Completed</option>
+                    <option value="@EventStatuses.Draft" selected="@(Model.StatusFilter == EventStatuses.Draft)">Draft</option>
+                    <option value="@EventStatuses.Cancelled" selected="@(Model.StatusFilter == EventStatuses.Cancelled)">Cancelled</option>
+                </select>
+            </div>
+
+            <button type="submit" class="nxs-btn nxs-btn-soft">Filter</button>
+        </form>
+
+        @if (Model.EventBlocks.Count == 0)
+        {
+            <div class="nxs-empty-card">
+                <h3 class="nxs-event-title">No events available</h3>
+                <p class="nxs-section-subtitle">No matching events were found for your account.</p>
+            </div>
+        }
+        else
+        {
+            <div class="nxs-attendance-events-stack" data-event-blocks-list>
+                @foreach (var ev in Model.EventBlocks)
+                {
+                    <a asp-controller="MyEvents"
+                       asp-action="Files"
+                       asp-route-eventId="@ev.EventId"
+                       class="nxs-attendance-rect-card"
+                       data-event-card-id="@ev.EventId"
+                       data-event-search-text="@($"{ev.Title} {ev.VenueLabel}".ToLowerInvariant())">
+
+                        <div class="nxs-rect-thumb-wrap">
+                            <img src="@ev.ImageUrl"
+                                 asp-append-version="true"
+                                 alt="@ev.Title banner"
+                                 class="nxs-rect-thumb-img"
+                                 loading="lazy"
+                                 decoding="async" />
+                        </div>
+
+                        <div class="nxs-rect-body">
+                            <div class="nxs-rect-top">
+                                <span class="nxs-status-pill tone-@ev.StatusTone">
+                                    <span class="nxs-status-dot" aria-hidden="true"></span>
+                                    @ev.StatusLabel
+                                </span>
+                                <span class="nxs-rect-fee-tag">
+                                    @ev.FileCount @(ev.FileCount == 1 ? "file" : "files")
+                                </span>
+                            </div>
+
+                            <h3 class="nxs-rect-title">@ev.Title</h3>
+
+                            <div class="nxs-rect-meta">
+                                <span class="nxs-event-meta-row">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M8 2v4" />
+                                        <path d="M16 2v4" />
+                                        <rect width="18" height="18" x="3" y="4" rx="2" />
+                                        <path d="M3 10h18" />
+                                    </svg>
+                                    @ev.EventDateLabel
+                                </span>
+
+                                <span class="nxs-event-meta-row">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polyline points="12 6 12 12 16 14" />
+                                    </svg>
+                                    @ev.TimeLabel
+                                </span>
+
+                                <span class="nxs-event-meta-row">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+                                        <circle cx="12" cy="10" r="3" />
+                                    </svg>
+                                    @ev.VenueLabel
+                                </span>
+                            </div>
+
+                            <div class="nxs-rect-progress-row">
+                                <span class="nxs-muted-text">
+                                    @(ev.FileCount == 0 ? "No files uploaded yet" : $"{ev.FileCount} downloadable {(ev.FileCount == 1 ? "material" : "materials")} ready")
+                                </span>
+
+                                <span class="nxs-btn-link nxs-rect-cta">
+                                    Manage files
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M5 12h14" />
+                                        <path d="m12 5 7 7-7 7" />
+                                    </svg>
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+
+            <div class="nxs-empty-card nxs-is-hidden" data-event-blocks-empty>
+                <h3 class="nxs-event-title">No matching events</h3>
+                <p class="nxs-section-subtitle">No events match your current search.</p>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="nxs-attendance-grid">
+            <article class="nxs-soft-card">
+                <h2 class="nxs-card-title">Upload File</h2>
+                <p class="nxs-muted-text nxs-mb-md">Upload slides, worksheets, datasets, or guides for participants.</p>
+
+                <form asp-controller="MyEvents"
+                      asp-action="UploadFile"
+                      method="post"
+                      enctype="multipart/form-data"
+                      class="nxs-form-stack">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="eventId" value="@Model.SelectedEvent!.EventId" />
+
+                    <div class="nxs-field">
+                        <label for="material-title-input" class="nxs-label">File Title (optional)</label>
+                        <input id="material-title-input"
+                               name="title"
+                               type="text"
+                               maxlength="180"
+                               class="nxs-input"
+                               placeholder="e.g., Workshop Slides (Week 1)" />
+                        <span class="nxs-field-hint">Defaults to the uploaded filename if left blank.</span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label for="material-file-input" class="nxs-label">Select File</label>
+                        <input id="material-file-input"
+                               name="file"
+                               type="file"
+                               class="nxs-input nxs-file-input"
+                               required />
+                        <span class="nxs-field-hint">Max 25 MB. Executables and active scripts are blocked.</span>
+                    </div>
+
+                    <button type="submit" class="nxs-btn nxs-btn-primary nxs-btn-full">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" x2="12" y1="3" y2="15" />
+                        </svg>
+                        Upload File
+                    </button>
+                </form>
+            </article>
+
+            <article class="nxs-soft-card">
+                <div class="nxs-event-context-bar">
+                    <img src="@Model.SelectedEvent!.ImageUrl" asp-append-version="true" alt="@Model.SelectedEvent!.Title" class="nxs-context-thumb" />
+                    <div class="nxs-context-info">
+                        <h2 class="nxs-card-title">Uploaded Files (@Model.Files.Count)</h2>
+                        <p class="nxs-muted-text">Files available for participants in this workshop.</p>
+                    </div>
+                </div>
+
+                <form asp-controller="MyEvents" asp-action="Files" method="get" class="nxs-filter-bar nxs-mt-sm">
+                    <input type="hidden" name="eventId" value="@Model.SelectedEvent!.EventId" />
+                    <div class="nxs-filter-search">
+                        <label for="files-inside-search" class="nxs-sr-only">Search uploaded files</label>
+                        <input id="files-inside-search"
+                               type="search"
+                               name="q"
+                               value="@Model.SearchQuery"
+                               class="nxs-input"
+                               placeholder="Search uploaded files by title or filename..." />
+                    </div>
+                    <button type="submit" class="nxs-btn nxs-btn-soft">Search</button>
+                </form>
+
+                <div class="nxs-attendee-list">
+                    @if (Model.Files.Count == 0)
+                    {
+                        <div class="nxs-roster-empty">
+                            No files have been uploaded for this event yet.
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var file in Model.Files)
+                        {
+                            <div class="nxs-attendee-row">
+                                <div class="nxs-attendee-main">
+                                    <span class="nxs-file-ext-badge" aria-hidden="true">@file.FileExtensionLabel</span>
+                                    <div class="nxs-file-info">
+                                        <div class="nxs-attendee-name">@file.Title</div>
+                                        <div class="nxs-attendee-ref">
+                                            @file.OriginalFileName &middot; @file.FileSizeLabel &middot; Uploaded by @file.UploadedByName (@file.UploadedAtLabel)
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="nxs-attendee-meta">
+                                    <a asp-controller="MyEvents"
+                                       asp-action="DownloadFile"
+                                       asp-route-materialId="@file.MaterialId"
+                                       class="nxs-btn nxs-btn-soft nxs-btn-sm">
+                                        Download
+                                    </a>
+
+                                    <form asp-controller="MyEvents"
+                                          asp-action="DeleteFile"
+                                          asp-route-materialId="@file.MaterialId"
+                                          method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="nxs-btn nxs-btn-danger-soft nxs-btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </article>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/event-blocks-search.js" asp-append-version="true" defer></script>
+}

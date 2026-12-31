@@ -54,8 +54,21 @@ public sealed class MyEventsListViewModel
     public string? StatusMessage { get; init; }
 }
 
+public sealed class TentativeSlotInputModel
+{
+    [StringLength(45)]
+    public string TimeRange { get; set; } = string.Empty;
+
+    [StringLength(180)]
+    public string Activity { get; set; } = string.Empty;
+}
+
 public sealed class EventFormInputModel : IValidatableObject
 {
+    private static readonly System.Text.RegularExpressions.Regex TimeRangeRegex = new(
+        @"^\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?\s*[–—-]\s*\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?$",
+        System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public int? EventId { get; set; }
 
     [Required(ErrorMessage = "Event name is required.")]
@@ -63,9 +76,37 @@ public sealed class EventFormInputModel : IValidatableObject
     [Display(Name = "Event Name")]
     public string Title { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Description is required.")]
-    [StringLength(2000, MinimumLength = 10)]
-    [Display(Name = "Description")]
+    [Required(ErrorMessage = "Category is required.")]
+    [Display(Name = "Category")]
+    public string Category { get; set; } = "Research";
+
+    [Required(ErrorMessage = "Format is required.")]
+    [Display(Name = "Format")]
+    public string Format { get; set; } = "Physical";
+
+    [StringLength(150)]
+    [Display(Name = "1-Line Summary (optional)")]
+    public string? SummaryLine { get; set; }
+
+    [StringLength(1600)]
+    [Display(Name = "About This Workshop")]
+    public string AboutDescription { get; set; } = string.Empty;
+
+    [StringLength(800)]
+    [Display(Name = "Key Takeaways (one per line, optional)")]
+    public string? KeyTakeawaysText { get; set; }
+
+    [Display(Name = "Tentative Schedule (optional)")]
+    public List<TentativeSlotInputModel> TentativeSlots { get; set; } = new();
+
+    [StringLength(600)]
+    [Display(Name = "What to Bring / Prerequisites (one per line, optional)")]
+    public string? PrerequisitesText { get; set; }
+
+    /// <summary>
+    /// Fallback / composed full description stored in Events.Description.
+    /// </summary>
+    [StringLength(2000)]
     public string Description { get; set; } = string.Empty;
 
     [Display(Name = "Event Image")]
@@ -87,8 +128,7 @@ public sealed class EventFormInputModel : IValidatableObject
     [Display(Name = "End Time")]
     public TimeSpan EndTime { get; set; } = new(13, 0, 0);
 
-    [Required(ErrorMessage = "Venue or meeting URL is required.")]
-    [StringLength(250, MinimumLength = 2)]
+    [StringLength(250)]
     [Display(Name = "Venue / Meeting URL")]
     public string VenueOrMeetingUrl { get; set; } = string.Empty;
 
@@ -114,9 +154,25 @@ public sealed class EventFormInputModel : IValidatableObject
     public string Status { get; set; } = "Published";
 
     public IReadOnlyList<SelectListItem> TrainerOptions { get; set; } = Array.Empty<SelectListItem>();
+    public IReadOnlyList<SelectListItem> CategoryOptions { get; set; } = Array.Empty<SelectListItem>();
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (string.IsNullOrWhiteSpace(AboutDescription) && string.IsNullOrWhiteSpace(Description))
+        {
+            yield return new ValidationResult(
+                "Please enter workshop details in About This Workshop.",
+                new[] { nameof(AboutDescription) });
+        }
+
+        if (!string.Equals(Format, "Online", StringComparison.OrdinalIgnoreCase) &&
+            string.IsNullOrWhiteSpace(VenueOrMeetingUrl))
+        {
+            yield return new ValidationResult(
+                "Venue is required for physical events.",
+                new[] { nameof(VenueOrMeetingUrl) });
+        }
+
         if (EndTime <= StartTime)
         {
             yield return new ValidationResult(
@@ -130,6 +186,34 @@ public sealed class EventFormInputModel : IValidatableObject
             yield return new ValidationResult(
                 "Registration deadline cannot be after the event starts.",
                 new[] { nameof(RegistrationDeadline) });
+        }
+
+        if (TentativeSlots is not null)
+        {
+            for (int i = 0; i < TentativeSlots.Count; i++)
+            {
+                var slot = TentativeSlots[i];
+                bool hasTime = !string.IsNullOrWhiteSpace(slot.TimeRange);
+                bool hasAct = !string.IsNullOrWhiteSpace(slot.Activity);
+                if (!hasTime && !hasAct)
+                    continue;
+
+                if (!hasTime || !hasAct)
+                {
+                    yield return new ValidationResult(
+                        "Each tentative row must include both a time range and an activity.",
+                        new[] { nameof(TentativeSlots) });
+                    break;
+                }
+
+                if (!TimeRangeRegex.IsMatch(slot.TimeRange.Trim()))
+                {
+                    yield return new ValidationResult(
+                        "Tentative time range must look like '09:00 AM - 10:30 AM' or '09:00 - 10:30'.",
+                        new[] { nameof(TentativeSlots) });
+                    break;
+                }
+            }
         }
     }
 }
@@ -255,4 +339,43 @@ public sealed class ReportsPageViewModel
     public MyEventsSummaryMetricsViewModel Summary { get; init; } = new();
     public IReadOnlyList<ReportEventBlockViewModel> EventBlocks { get; init; } = Array.Empty<ReportEventBlockViewModel>();
     public IReadOnlyList<PaymentReportRowViewModel> Payments { get; init; } = Array.Empty<PaymentReportRowViewModel>();
+}
+
+public sealed class FilesEventBlockViewModel
+{
+    public int EventId { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string ImageUrl { get; init; } = string.Empty;
+    public string EventDateLabel { get; init; } = string.Empty;
+    public string TimeLabel { get; init; } = string.Empty;
+    public string VenueLabel { get; init; } = string.Empty;
+    public string StatusLabel { get; init; } = string.Empty;
+    public string StatusTone { get; init; } = "available";
+    public int FileCount { get; init; }
+}
+
+public sealed class EventMaterialRowViewModel
+{
+    public int MaterialId { get; init; }
+    public int EventId { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string OriginalFileName { get; init; } = string.Empty;
+    public string FileExtensionLabel { get; init; } = "FILE";
+    public string FileSizeLabel { get; init; } = string.Empty;
+    public string UploadedByName { get; init; } = string.Empty;
+    public string UploadedAtLabel { get; init; } = string.Empty;
+    public string StoredPath { get; init; } = string.Empty;
+    public string ContentType { get; init; } = "application/octet-stream";
+}
+
+public sealed class EventFilesPageViewModel
+{
+    public int? SelectedEventId { get; init; }
+    public FilesEventBlockViewModel? SelectedEvent { get; init; }
+    public string? SearchQuery { get; init; }
+    public string StatusFilter { get; init; } = "All";
+    public IReadOnlyList<FilesEventBlockViewModel> EventBlocks { get; init; } = Array.Empty<FilesEventBlockViewModel>();
+    public IReadOnlyList<EventMaterialRowViewModel> Files { get; init; } = Array.Empty<EventMaterialRowViewModel>();
+    public string? StatusMessage { get; init; }
+    public string? ErrorMessage { get; init; }
 }

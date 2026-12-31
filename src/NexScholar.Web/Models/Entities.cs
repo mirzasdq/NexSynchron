@@ -74,6 +74,7 @@ public class Event
     public User? Trainer { get; set; }
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
+    public ICollection<EventMaterial> Materials { get; set; } = new List<EventMaterial>();
 }
 
 [Table("Bookings")]
@@ -168,4 +169,32 @@ public class Payment
 
     public Booking? Booking { get; set; }
     public Event? Event { get; set; }
+}
+
+[Table("EventMaterials")]
+public class EventMaterial
+{
+    [Key]
+    public int MaterialId { get; set; }
+
+    public int EventId { get; set; }
+    public int UploadedByUserId { get; set; }
+
+    [Required, MaxLength(180)]
+    public string Title { get; set; } = string.Empty;
+
+    [Required, MaxLength(260)]
+    public string OriginalFileName { get; set; } = string.Empty;
+
+    [Required, MaxLength(300)]
+    public string StoredPath { get; set; } = string.Empty;
+
+    [Required, MaxLength(100)]
+    public string ContentType { get; set; } = "application/octet-stream";
+
+    public long FileSizeBytes { get; set; }
+    public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+
+    public Event? Event { get; set; }
+    public User? UploadedByUser { get; set; }
 }

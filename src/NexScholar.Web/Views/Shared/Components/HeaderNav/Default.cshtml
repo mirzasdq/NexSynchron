@@ -56,9 +56,9 @@
                     }
                 </a>
 
-                @if (Model.IsOrganiser)
+                @if (Model.IsOrganiser || Model.IsTrainer)
                 {
-                    <a href="/MyEvents" class="nxs-nav-tab @(IsActive("myevents") ? "is-active" : "")" aria-current="@(IsActive("myevents") ? "page" : null)">
+                    <a href="@(Model.IsOrganiser ? "/MyEvents" : "/MyEvents/Attendance")" class="nxs-nav-tab @(IsActive("myevents") ? "is-active" : "")" aria-current="@(IsActive("myevents") ? "page" : null)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect width="7" height="7" x="3" y="3" rx="1" />
                             <rect width="7" height="7" x="14" y="3" rx="1" />
@@ -152,9 +152,9 @@
         <span class="nxs-bottom-label">Alerts</span>
     </a>
 
-    @if (Model.IsOrganiser)
+    @if (Model.IsOrganiser || Model.IsTrainer)
     {
-        <a href="/MyEvents" class="nxs-bottom-tab @(IsActive("myevents") ? "is-active" : "")" aria-label="My Events" aria-current="@(IsActive("myevents") ? "page" : null)">
+        <a href="@(Model.IsOrganiser ? "/MyEvents" : "/MyEvents/Attendance")" class="nxs-bottom-tab @(IsActive("myevents") ? "is-active" : "")" aria-label="My Events" aria-current="@(IsActive("myevents") ? "page" : null)">
             <span class="nxs-bottom-icon" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect width="7" height="7" x="3" y="3" rx="1" />

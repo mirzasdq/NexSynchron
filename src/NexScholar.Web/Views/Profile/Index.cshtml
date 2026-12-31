@@ -18,6 +18,16 @@
                 </svg>
             </a>
         }
+        else if (Model.IsTrainer)
+        {
+            <a asp-controller="MyEvents" asp-action="Attendance" class="nxs-btn nxs-btn-primary">
+                Open My Events (Attendance)
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                </svg>
+            </a>
+        }
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
@@ -94,7 +104,7 @@
                         <input type="hidden" name="mode" value="trainer" />
                         <button type="submit" class="nxs-role-switch-btn @(Model.ActiveMode == "trainer" ? "is-selected" : "")" aria-pressed="@(Model.ActiveMode == "trainer" ? "true" : "false")">
                             <span class="nxs-role-switch-title">Trainer</span>
-                            <span class="nxs-role-switch-sub">Participant + Trainer label</span>
+                            <span class="nxs-role-switch-sub">Participant + Attendance tab</span>
                         </button>
                     </form>
 

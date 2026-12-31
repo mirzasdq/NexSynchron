@@ -12,7 +12,7 @@
         <div>
             <span class="nxs-eyebrow">My Events · @(isEdit ? "Update Workshop" : "New Workshop")</span>
             <h1 id="event-form-heading" class="nxs-page-title">@heading</h1>
-            <p class="nxs-page-subtitle">Enter the event details, schedule, image, seat capacity, and payment amount.</p>
+            <p class="nxs-page-subtitle">Enter all event details displayed on Explore: category, format, summary, about, key takeaways, tentative schedule, prerequisites, schedule, trainer, seat capacity, image, and fee.</p>
         </div>
 
         <a asp-controller="MyEvents" asp-action="Events" class="nxs-btn nxs-btn-soft">
@@ -30,7 +30,8 @@
               asp-route-id="@Model.EventId"
               method="post"
               enctype="multipart/form-data"
-              class="nxs-form-stack">
+              class="nxs-form-stack"
+              data-event-form>
             @Html.AntiForgeryToken()
 
             @if (!ViewData.ModelState.IsValid)
@@ -38,109 +39,197 @@
                 <div asp-validation-summary="ModelOnly" class="nxs-alert nxs-alert-error" role="alert"></div>
             }
 
-            <div class="nxs-form-grid-2">
-                <div class="nxs-field nxs-col-span-2">
-                    <label asp-for="Title" class="nxs-label"></label>
-                    <input asp-for="Title" class="nxs-input" placeholder="e.g., Academic Literature Review &amp; Scopus Publishing" />
-                    <span asp-validation-for="Title" class="nxs-field-error"></span>
+            <div class="nxs-form-section">
+                <h2 class="nxs-form-section-title">1. Workshop Identity &amp; Categorisation</h2>
+
+                <div class="nxs-form-grid-2">
+                    <div class="nxs-field nxs-col-span-2">
+                        <label asp-for="Title" class="nxs-label"></label>
+                        <input asp-for="Title" class="nxs-input" placeholder="e.g., Academic Literature Review &amp; Scopus Publishing Clinic" />
+                        <span asp-validation-for="Title" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="Category" class="nxs-label"></label>
+                        <select asp-for="Category" asp-items="Model.CategoryOptions" class="nxs-input"></select>
+                        <span asp-validation-for="Category" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="Format" class="nxs-label"></label>
+                        <select asp-for="Format" class="nxs-input" data-format-select>
+                            <option value="Physical">Physical</option>
+                            <option value="Online">Online</option>
+                        </select>
+                        <span asp-validation-for="Format" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field nxs-col-span-2">
+                        <label asp-for="VenueOrMeetingUrl" class="nxs-label"></label>
+                        <input asp-for="VenueOrMeetingUrl" class="nxs-input" placeholder="e.g., Dewan Seminar N28, UTM Skudai or Zoom / Meeting URL" data-venue-input />
+                        <span class="nxs-field-hint" data-venue-hint>
+                            For Physical, enter the room or campus venue. For Online, enter the meeting link or leave as "Online" (links are kept private until registration on Explore).
+                        </span>
+                        <span asp-validation-for="VenueOrMeetingUrl" class="nxs-field-error"></span>
+                    </div>
                 </div>
+            </div>
 
-                <div class="nxs-field nxs-col-span-2">
-                    <label asp-for="Description" class="nxs-label"></label>
-                    <textarea asp-for="Description" rows="4" class="nxs-input nxs-textarea" placeholder="Describe the workshop objectives, target audience, and key takeaways..."></textarea>
-                    <span asp-validation-for="Description" class="nxs-field-error"></span>
-                </div>
+            <div class="nxs-form-section">
+                <h2 class="nxs-form-section-title">2. Workshop Description &amp; Explore Details</h2>
 
-                <div class="nxs-field">
-                    <label asp-for="EventDate" class="nxs-label"></label>
-                    <input asp-for="EventDate" type="date" class="nxs-input" />
-                    <span asp-validation-for="EventDate" class="nxs-field-error"></span>
-                </div>
+                <div class="nxs-form-grid-2">
+                    <div class="nxs-field nxs-col-span-2">
+                        <label asp-for="SummaryLine" class="nxs-label"></label>
+                        <input asp-for="SummaryLine" class="nxs-input" placeholder="Short 1-line highlight shown under the title on Event Details" />
+                        <span asp-validation-for="SummaryLine" class="nxs-field-error"></span>
+                    </div>
 
-                <div class="nxs-field">
-                    <label asp-for="RegistrationDeadline" class="nxs-label"></label>
-                    <input asp-for="RegistrationDeadline"
-                           type="datetime-local"
-                           value="@Model.RegistrationDeadline.ToString("yyyy-MM-ddTHH:mm")"
-                           class="nxs-input" />
-                    <span asp-validation-for="RegistrationDeadline" class="nxs-field-error"></span>
-                </div>
+                    <div class="nxs-field nxs-col-span-2">
+                        <label asp-for="AboutDescription" class="nxs-label"></label>
+                        <textarea asp-for="AboutDescription" rows="4" class="nxs-input nxs-textarea" placeholder="Describe what this workshop covers and who should attend..."></textarea>
+                        <span asp-validation-for="AboutDescription" class="nxs-field-error"></span>
+                    </div>
 
-                <div class="nxs-field">
-                    <label asp-for="StartTime" class="nxs-label"></label>
-                    <input asp-for="StartTime" type="time" value="@Model.StartTime.ToString(@"hh\:mm")" class="nxs-input" />
-                    <span asp-validation-for="StartTime" class="nxs-field-error"></span>
-                </div>
+                    <div class="nxs-field nxs-col-span-2">
+                        <label asp-for="KeyTakeawaysText" class="nxs-label"></label>
+                        <textarea asp-for="KeyTakeawaysText" rows="3" class="nxs-input nxs-textarea" placeholder="One takeaway per line, e.g.:&#10;Structure Q1 journal manuscripts cleanly&#10;Write persuasive reviewer rebuttal letters"></textarea>
+                        <span class="nxs-field-hint">Displayed as bullet points under "About this workshop".</span>
+                        <span asp-validation-for="KeyTakeawaysText" class="nxs-field-error"></span>
+                    </div>
 
-                <div class="nxs-field">
-                    <label asp-for="EndTime" class="nxs-label"></label>
-                    <input asp-for="EndTime" type="time" value="@Model.EndTime.ToString(@"hh\:mm")" class="nxs-input" />
-                    <span asp-validation-for="EndTime" class="nxs-field-error"></span>
-                </div>
-
-                <div class="nxs-field">
-                    <label asp-for="VenueOrMeetingUrl" class="nxs-label"></label>
-                    <input asp-for="VenueOrMeetingUrl" class="nxs-input" placeholder="e.g., Dewan Seminar N28, UTM or Online / Meeting URL" />
-                    <span asp-validation-for="VenueOrMeetingUrl" class="nxs-field-error"></span>
-                </div>
-
-                <div class="nxs-field">
-                    <label asp-for="TrainerId" class="nxs-label"></label>
-                    <select asp-for="TrainerId" asp-items="Model.TrainerOptions" class="nxs-input">
-                        @if (Model.TrainerOptions.Count == 0)
-                        {
-                            <option value="">No trainers available yet (optional)</option>
-                        }
-                        else
-                        {
-                            <option value="">Select a trainer (optional)</option>
-                        }
-                    </select>
-                    <span class="nxs-field-hint">Only participants labelled as Trainer appear here.</span>
-                    <span asp-validation-for="TrainerId" class="nxs-field-error"></span>
-                </div>
-
-                <div class="nxs-field">
-                    <label asp-for="Capacity" class="nxs-label"></label>
-                    <input asp-for="Capacity" type="number" min="1" max="5000" class="nxs-input" />
-                    <span asp-validation-for="Capacity" class="nxs-field-error"></span>
-                </div>
-
-                <div class="nxs-field">
-                    <label asp-for="FeeAmount" class="nxs-label"></label>
-                    <input asp-for="FeeAmount" type="number" min="0" step="0.01" class="nxs-input" />
-                    <span class="nxs-field-hint">Enter RM 0 for a Free event.</span>
-                    <span asp-validation-for="FeeAmount" class="nxs-field-error"></span>
-                </div>
-
-                <div class="nxs-field">
-                    <label asp-for="ImageFile" class="nxs-label"></label>
-                    <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="nxs-input nxs-file-input" />
-                    <span class="nxs-field-hint">Upload a local JPG, PNG, or WebP banner image (max 5 MB).</span>
-                    <span asp-validation-for="ImageFile" class="nxs-field-error"></span>
-
-                    @if (!string.IsNullOrWhiteSpace(Model.ExistingImageUrl))
-                    {
-                        <div class="nxs-current-image-preview">
-                            <img src="@Model.ExistingImageUrl" asp-append-version="true" alt="Current event banner" class="nxs-preview-thumb" />
-                            <span class="nxs-muted-text">Current banner image</span>
+                    <div class="nxs-field nxs-col-span-2">
+                        <div class="nxs-tentative-head">
+                            <div>
+                                <span class="nxs-label">Tentative Schedule (optional)</span>
+                                <span class="nxs-field-hint">Add time slots shown under "Tentative" on Explore. Leave empty to auto-generate slots from Start/End time.</span>
+                            </div>
+                            <button type="button" class="nxs-btn nxs-btn-soft nxs-btn-sm" data-add-slot>
+                                + Add Time Slot
+                            </button>
                         </div>
-                    }
-                </div>
 
-                <div class="nxs-field">
-                    <label asp-for="Status" class="nxs-label"></label>
-                    <select asp-for="Status" class="nxs-input">
-                        <option value="@EventStatuses.Published">Published</option>
-                        <option value="@EventStatuses.Draft">Draft</option>
-                        @if (isEdit)
+                        <div class="nxs-tentative-builder" data-tentative-list>
+                            @for (int i = 0; i < Model.TentativeSlots.Count; i++)
+                            {
+                                <div class="nxs-tentative-row" data-tentative-row>
+                                    <input type="text"
+                                           name="TentativeSlots[@i].TimeRange"
+                                           value="@Model.TentativeSlots[i].TimeRange"
+                                           class="nxs-input nxs-tentative-time-input"
+                                           placeholder="09:00 AM - 09:30 AM"
+                                           aria-label="Slot time range" />
+                                    <input type="text"
+                                           name="TentativeSlots[@i].Activity"
+                                           value="@Model.TentativeSlots[i].Activity"
+                                           class="nxs-input nxs-tentative-act-input"
+                                           placeholder="Activity / session title"
+                                           aria-label="Slot activity" />
+                                    <button type="button" class="nxs-btn nxs-btn-soft nxs-btn-sm" data-remove-slot aria-label="Remove slot">Remove</button>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="TentativeSlots" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field nxs-col-span-2">
+                        <label asp-for="PrerequisitesText" class="nxs-label"></label>
+                        <textarea asp-for="PrerequisitesText" rows="2" class="nxs-input nxs-textarea" placeholder="One item per line, e.g.:&#10;Laptop with Python 3.11+ installed&#10;Draft abstract or dataset"></textarea>
+                        <span class="nxs-field-hint">Shown under "What to bring / Prerequisites" when provided.</span>
+                        <span asp-validation-for="PrerequisitesText" class="nxs-field-error"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nxs-form-section">
+                <h2 class="nxs-form-section-title">3. Schedule, Instructor, Capacity &amp; Fee</h2>
+
+                <div class="nxs-form-grid-2">
+                    <div class="nxs-field">
+                        <label asp-for="EventDate" class="nxs-label"></label>
+                        <input asp-for="EventDate" type="date" class="nxs-input" />
+                        <span asp-validation-for="EventDate" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="RegistrationDeadline" class="nxs-label"></label>
+                        <input asp-for="RegistrationDeadline"
+                               type="datetime-local"
+                               value="@Model.RegistrationDeadline.ToString("yyyy-MM-ddTHH:mm")"
+                               class="nxs-input" />
+                        <span asp-validation-for="RegistrationDeadline" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="StartTime" class="nxs-label"></label>
+                        <input asp-for="StartTime" type="time" value="@Model.StartTime.ToString(@"hh\:mm")" class="nxs-input" />
+                        <span asp-validation-for="StartTime" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="EndTime" class="nxs-label"></label>
+                        <input asp-for="EndTime" type="time" value="@Model.EndTime.ToString(@"hh\:mm")" class="nxs-input" />
+                        <span asp-validation-for="EndTime" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="TrainerId" class="nxs-label"></label>
+                        <select asp-for="TrainerId" asp-items="Model.TrainerOptions" class="nxs-input">
+                            @if (Model.TrainerOptions.Count == 0)
+                            {
+                                <option value="">To be announced (no trainers assigned yet)</option>
+                            }
+                            else
+                            {
+                                <option value="">To be announced (optional)</option>
+                            }
+                        </select>
+                        <span class="nxs-field-hint">Only participants labelled as Trainer appear here.</span>
+                        <span asp-validation-for="TrainerId" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="Capacity" class="nxs-label"></label>
+                        <input asp-for="Capacity" type="number" min="1" max="5000" class="nxs-input" />
+                        <span asp-validation-for="Capacity" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="FeeAmount" class="nxs-label"></label>
+                        <input asp-for="FeeAmount" type="number" min="0" step="0.01" class="nxs-input" />
+                        <span class="nxs-field-hint">Enter RM 0 for a Free event.</span>
+                        <span asp-validation-for="FeeAmount" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field">
+                        <label asp-for="Status" class="nxs-label"></label>
+                        <select asp-for="Status" class="nxs-input">
+                            <option value="@EventStatuses.Published">Published</option>
+                            <option value="@EventStatuses.Draft">Draft</option>
+                            @if (isEdit)
+                            {
+                                <option value="@EventStatuses.RegistrationClosed">Registration Closed</option>
+                                <option value="@EventStatuses.Completed">Completed</option>
+                                <option value="@EventStatuses.Cancelled">Cancelled</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Status" class="nxs-field-error"></span>
+                    </div>
+
+                    <div class="nxs-field nxs-col-span-2">
+                        <label asp-for="ImageFile" class="nxs-label"></label>
+                        <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="nxs-input nxs-file-input" />
+                        <span class="nxs-field-hint">Upload a local JPG, PNG, or WebP banner image (max 5 MB).</span>
+                        <span asp-validation-for="ImageFile" class="nxs-field-error"></span>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.ExistingImageUrl))
                         {
-                            <option value="@EventStatuses.RegistrationClosed">Registration Closed</option>
-                            <option value="@EventStatuses.Completed">Completed</option>
-                            <option value="@EventStatuses.Cancelled">Cancelled</option>
+                            <div class="nxs-current-image-preview">
+                                <img src="@Model.ExistingImageUrl" asp-append-version="true" alt="Current event banner" class="nxs-preview-thumb" />
+                                <span class="nxs-muted-text">Current banner image</span>
+                            </div>
                         }
-                    </select>
-                    <span asp-validation-for="Status" class="nxs-field-error"></span>
+                    </div>
                 </div>
             </div>
 
@@ -151,3 +240,7 @@
         </form>
     </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/event-form.js" asp-append-version="true" defer></script>
+}

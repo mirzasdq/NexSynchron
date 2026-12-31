@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using NexScholar.Web.Services;
 
@@ -121,10 +121,7 @@ public sealed class ExploreController : Controller
         if (!model.CanEdit)
             return Forbid();
 
-        // TODO: Redirect to your team's Organiser Event Edit action once merged.
-        TempData["DetailsNoticeTone"] = "info";
-        TempData["DetailsNotice"] = "Organizer edit view isn't connected yet — ready to link to the Event Management module.";
-        return RedirectToAction(nameof(Details), new { id });
+        return RedirectToAction("Edit", "MyEvents", new { id });
     }
 
     private static int? TryGetCurrentUserId(ClaimsPrincipal user)

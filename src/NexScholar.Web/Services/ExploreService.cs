@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NexScholar.Web.Data;
@@ -550,10 +550,11 @@ public sealed class ExploreService : IExploreService
         var agenda = new List<EventAgendaItemViewModel>();
         var prerequisites = new List<string>();
 
-        if (!string.IsNullOrWhiteSpace(rawDescription))
+        var cleanedDescription = HomeShowcaseService.StripCategoryMarker(rawDescription);
+        if (!string.IsNullOrWhiteSpace(cleanedDescription))
         {
             var section = "about";
-            var lines = rawDescription.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            var lines = cleanedDescription.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
 
             foreach (var rawLine in lines)
             {

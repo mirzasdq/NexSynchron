@@ -37,10 +37,12 @@ public sealed class HeaderNavViewComponent : ViewComponent
 
             initials = HomeShowcaseService.ExtractInitials(HttpContext.User.Identity.Name);
             isOrganiser = HttpContext.User.IsInRole(UserRoles.Organiser);
-            isTrainer = !isOrganiser && string.Equals(
-                HttpContext.User.FindFirstValue(CustomClaimTypes.IsTrainer),
-                "true",
-                StringComparison.OrdinalIgnoreCase);
+            isTrainer = !isOrganiser &&
+                        (HttpContext.User.IsInRole(UserRoles.Trainer) ||
+                         string.Equals(
+                             HttpContext.User.FindFirstValue(CustomClaimTypes.IsTrainer),
+                             "true",
+                             StringComparison.OrdinalIgnoreCase));
         }
 
         return View(new HeaderNavViewModel

@@ -77,6 +77,24 @@ BEGIN
     CREATE UNIQUE INDEX IX_Payments_TransactionReference ON dbo.Payments(TransactionReference);
     CREATE UNIQUE INDEX IX_Payments_BookingId ON dbo.Payments(BookingId);
     CREATE INDEX IX_Payments_EventId ON dbo.Payments(EventId);
+END
+
+IF OBJECT_ID('dbo.EventMaterials', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.EventMaterials (
+        MaterialId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_EventMaterials PRIMARY KEY,
+        EventId INT NOT NULL,
+        UploadedByUserId INT NOT NULL,
+        Title NVARCHAR(180) NOT NULL,
+        OriginalFileName NVARCHAR(260) NOT NULL,
+        StoredPath NVARCHAR(300) NOT NULL,
+        ContentType NVARCHAR(100) NOT NULL,
+        FileSizeBytes BIGINT NOT NULL,
+        UploadedAt DATETIME2 NOT NULL,
+        CONSTRAINT FK_EventMaterials_Events_EventId FOREIGN KEY (EventId) REFERENCES dbo.Events(EventId),
+        CONSTRAINT FK_EventMaterials_Users_UploadedByUserId FOREIGN KEY (UploadedByUserId) REFERENCES dbo.Users(UserId)
+    );
+    CREATE INDEX IX_EventMaterials_EventId_UploadedAt ON dbo.EventMaterials(EventId, UploadedAt);
 END";
         await db.Database.ExecuteSqlRawAsync(schemaPatchSql);
     }
